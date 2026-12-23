@@ -125,6 +125,7 @@ var map = L.map("map",{zoomControl:true,preferCanvas:true}).setView([S.pt.lat,S.
 var BASES = [
   {name:"Street", layer:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,zIndex:1,attribution:"&copy; OpenStreetMap"}), sub:"Roads and place names"},
   {name:"Topo", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,zIndex:1,attribution:"USGS The National Map"}), sub:"Contour lines and terrain"},
+  {name:"Topo + roads", layer:L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,maxNativeZoom:17,zIndex:1,attribution:"Map: OpenTopoMap (CC-BY-SA), data &copy; OpenStreetMap"}), sub:"Contours plus roads, towns and trails"},
   {name:"Satellite", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,zIndex:1,attribution:"USGS The National Map"}), sub:"Aerial photos, good for reading pools"}
 ];
 BASES[0].layer.addTo(map);
@@ -691,6 +692,7 @@ function snapToLines(lat,lon,ways){
 function snapToWater(lat,lon){
   var mpp=156543.03*Math.cos(lat*Math.PI/180)/Math.pow(2,map.getZoom());
   var r1=Math.max(60,Math.min(400,Math.round(mpp*30)));
+  if(S.snapR){ r1=S.snapR; S.snapR=null; }
   return findWater(lat,lon,r1).then(function(res){return res||findWater(lat,lon,Math.min(900,r1*3));});
 }
 var shedReq=0, shedTick=null;
@@ -790,6 +792,7 @@ function render(){
   else if(S.tab==="camp") h=viewCamp();
   else h=viewAlerts();
   var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode();
+  var ps=$("#pshed"); if(ps) ps.onclick=parcelShed;
   var rt=$("#retry"); if(rt) rt.onclick=function(){delineate(S.lastTap.lat,S.lastTap.lon);};
   var st=$("#st"); if(st) st.addEventListener("change",function(){
     S.state=st.value.trim().toUpperCase().slice(0,2); st.value=S.state;
@@ -942,7 +945,11 @@ function viewRain(){
       h+='<div class="card"><b>Avg rain, past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
          '<div class="card"><b>Past 48h</b><div class="mid">'+f2(r.p48)+' in</div></div>'+
          '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>'+
-         '<div class="small dim">Averaged over '+S.shedRain.n+' model points inside the outline (Open-Meteo), so it\'s an estimate. Compare with the Rain 24h map layer and the gauge trend.</div>'+
+         (function(){ var ac=function(inch){return inch/12*S.shed.area*640;}, f=function(v){return v>=100?Math.round(v).toLocaleString():v.toFixed(1);};
+           return '<h4>Total water that fell on the watershed</h4><div class="row"><div class="card"><b>Past 24h</b><div class="mid">'+f(ac(r.p24))+' acre-ft</div><div class="dim small">'+f(ac(r.p24)*0.3259)+' million gal</div></div>'+
+           '<div class="card"><b>Past 48h</b><div class="mid">'+f(ac(r.p48))+' acre-ft</div><div class="dim small">'+f(ac(r.p48)*0.3259)+' million gal</div></div></div>'+
+           '<div class="small dim">Depth is an average, so a big watershed can read lower than a small one inside it. Total volume always grows as you go downstream.</div>'; })()+
+         '<div class="small dim" style="margin-top:8px">Averaged over '+S.shedRain.n+' model points inside the outline (Open-Meteo), so it\'s an estimate. Compare with the Rain 24h map layer and the gauge trend.</div>'+
          '<h4>Hourly rain over the watershed</h4>'+barChart(S.shedRain.avg,S.shedRain.idx,"in","#4da3ff","#7fbf9a");
     } else if(S.shedRain&&S.shedRain.err){ h+='</div><div class="msg err">Rain lookup failed ('+esc(S.shedRain.err)+').</div>'; }
     else h+='</div><div class="msg" style="margin-top:8px">Loading rainfall over the watershed\u2026</div>';
@@ -1031,7 +1038,7 @@ function queryLand(lat,lon){
   function fin(){ if(pDone&&uDone&&id===landReq){S.land.busy=false;render();} }
   landQuery(PARCEL_SVC,PARCEL_LAYER,lat,lon).then(function(f){
     if(id!==landReq) return; S.land.parcel=f; pDone=true;
-    if(f&&f.geometry) L.geoJSON(f.geometry,{interactive:false,style:{color:"#ffb454",weight:3,fillColor:"#ffb454",fillOpacity:.15}}).addTo(landLayer);
+    if(f&&f.geometry){ L.geoJSON(f.geometry,{interactive:false,style:{color:"#ffb454",weight:3,fillColor:"#ffb454",fillOpacity:.15}}).addTo(landLayer); parcelRain(f,id); }
     fin(); render();
   }).catch(function(e){ if(id!==landReq) return; S.land.perr=e.message; pDone=true; fin(); render(); });
   landQuery(PUB_SVC,PUB_LAYER,lat,lon).then(function(f){
@@ -1039,6 +1046,20 @@ function queryLand(lat,lon){
     if(f&&f.geometry) L.geoJSON(f.geometry,{interactive:false,style:{color:"#5ad19a",weight:3,fillColor:"#5ad19a",fillOpacity:.15}}).addTo(landLayer);
     fin(); render();
   }).catch(function(e){ if(id!==landReq) return; S.land.uerr=e.message; uDone=true; fin(); render(); });
+}
+function parcelCenter(g){ var b=L.geoJSON(g).getBounds(), c=b.getCenter();
+  var half=Math.max(30,Math.round(c.distanceTo(b.getNorthEast()))); return {lat:c.lat,lon:c.lng,half:half}; }
+function parcelRain(f,id){
+  var g=f.geometry, ac=areaSqMi(g)*640, c=parcelCenter(g);
+  S.land.pc=c; S.land.acres=ac; S.land.rain=null;
+  getJSON(OM+"latitude="+c.lat.toFixed(4)+"&longitude="+c.lon.toFixed(4)+"&hourly=precipitation&past_days=2&forecast_days=2"+OM_COMMON+"&current=precipitation",20000).then(function(j){
+    if(id!==landReq) return;
+    S.land.rain=rainTotals(j.hourly.precipitation,nowIndex(j)); render();
+  }).catch(function(e){ if(id===landReq){ S.land.rain={err:e.message}; render(); } });
+}
+function parcelShed(){
+  var L_=S.land; if(!L_||!L_.pc) return;
+  S.snapR=Math.min(1500,L_.pc.half+60); S.mode="shed"; delineate(L_.pc.lat,L_.pc.lon);
 }
 var LABELS=[
   ["Owner",/^(own(er)?[_ ]?(nm|nme|name)\d?|own_name|owner\d?|ownernme\d?|owner_name\d?)$/i],
@@ -1068,7 +1089,23 @@ function viewLand(){
   if(L_.busy) h+='<div class="msg">Looking up that spot\u2026</div>';
   h+='<h4>Private parcel</h4>';
   if(L_.perr) h+='<div class="msg err">Parcel lookup failed ('+esc(L_.perr)+').</div>';
-  else if(L_.parcel) h+=landCard("Parcel at your tap","#ffb454",L_.parcel);
+  else if(L_.parcel){
+    h+=landCard("Parcel at your tap","#ffb454",L_.parcel);
+    if(L_.acres){
+      h+='<h4>Rain on this parcel ('+(L_.acres>=10?Math.round(L_.acres):f1(L_.acres))+' acres)</h4>';
+      var R=L_.rain;
+      if(R&&R.err) h+='<div class="msg err">Rain lookup failed ('+esc(R.err)+').</div>';
+      else if(!R) h+='<div class="msg">Loading rain\u2026</div>';
+      else {
+        var gal=function(inch){return inch*L_.acres*27154;}, fg=function(v){return v>=1e6?(v/1e6).toFixed(2)+" million gal":Math.round(v).toLocaleString()+" gal";};
+        h+='<div class="row"><div class="card"><b>Past 24h</b><div class="mid">'+f2(R.p24)+' in</div><div class="dim small">'+fg(gal(R.p24))+'</div></div>'+
+          '<div class="card"><b>Past 48h</b><div class="mid">'+f2(R.p48)+' in</div><div class="dim small">'+fg(gal(R.p48))+'</div></div>'+
+          '<div class="card"><b>Next 24h</b><div class="mid">'+f2(R.n24)+' in</div><div class="dim small">'+fg(gal(R.n24))+'</div></div></div>'+
+          '<div class="small dim">Model rain at the parcel\'s center times its acreage. Compare with the Rain 24h radar layer.</div>';
+      }
+      h+='<p><button class="btn" id="pshed">Outline the watershed draining through this parcel</button></p><div class="small dim">Picks the stream closest to the parcel\'s center and outlines everything upstream of it.</div>';
+    }
+  }
   else if(!L_.busy) h+='<div class="msg">No parcel found here. You may have tapped a road, a river, or a county that isn\'t in the statewide data yet.</div>';
   h+='<h4>Public land</h4>';
   if(L_.uerr) h+='<div class="msg err">Public land lookup failed ('+esc(L_.uerr)+').</div>';
