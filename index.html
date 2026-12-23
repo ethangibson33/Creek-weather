@@ -70,7 +70,7 @@ a{color:var(--acc)}
 </div>
 <div id="menu"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v1 &bull; Dec 23, 3:05 PM</span></div>
+  <div id="grab"><i></i><span id="ver">v2 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="now">Now</button>
     <button class="tab" data-t="rain">Rain</button>
@@ -474,18 +474,19 @@ var loadGauges=debounce(function(){
   if(map.getZoom()<9){S.gaugeMsg="Zoom in a little to load stream gauges.";render();return;}
   var b=map.getBounds(), w=b.getWest().toFixed(4), s=b.getSouth().toFixed(4), e=b.getEast().toFixed(4), n=b.getNorth().toFixed(4);
   S.gaugeMsg="Loading gauges\u2026"; render();
-  getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&bBox="+w+","+s+","+e+","+n+"&parameterCd=00060,00065&siteType=ST&siteStatus=active",30000)
+  getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&bBox="+w+","+s+","+e+","+n+"&parameterCd=00060,00065,00010&siteType=ST&siteStatus=active",30000)
   .then(function(j){
     var ts=(j.value&&j.value.timeSeries)||[], by={};
     ts.forEach(function(t){
       var si=t.sourceInfo, id=si.siteCode[0].value, loc=si.geoLocation.geogLocation;
-      var g=by[id]||(by[id]={id:id,name:si.siteName,lat:+loc.latitude,lon:+loc.longitude,q:null,h:null});
+      var g=by[id]||(by[id]={id:id,name:si.siteName,lat:+loc.latitude,lon:+loc.longitude,q:null,h:null,w:null});
       var vals=(t.values[0]&&t.values[0].value)||[]; if(!vals.length) return;
       var last=vals[vals.length-1], v=parseFloat(last.value); if(!isFinite(v)||v<-999) return;
       var code=t.variable.variableCode[0].value;
       var rec={v:v,t:last.dateTime};
-      if(code==="00060") g.q=rec; else if(code==="00065") g.h=rec;
+      if(code==="00060") g.q=rec; else if(code==="00065") g.h=rec; else if(code==="00010") g.w={v:v*9/5+32,t:last.dateTime};
     });
+    Object.keys(by).forEach(function(k){ if(!by[k].q&&!by[k].h) delete by[k]; });
     S.gauges=by; S.gaugeMsg=Object.keys(by).length?"":"No active stream gauges in this view.";
     drawGauges(); render();
   }).catch(function(er){S.gaugeMsg="Couldn't load gauges ("+er.message+").";render();});
@@ -495,7 +496,7 @@ function drawGauges(){
   Object.keys(S.gauges).forEach(function(id){
     var g=S.gauges[id];
     var m=L.circleMarker([g.lat,g.lon],{radius:9,color:"#06121f",weight:1.5,fillColor:"#5ad19a",fillOpacity:1});
-    m.bindTooltip(g.name+(g.h?" \u2022 "+f2(g.h.v)+" ft":"")+(g.q?" \u2022 "+Math.round(g.q.v)+" cfs":""));
+    m.bindTooltip(g.name+(g.h?" \u2022 "+f2(g.h.v)+" ft":"")+(g.q?" \u2022 "+Math.round(g.q.v)+" cfs":"")+(g.w?" \u2022 "+Math.round(g.w.v)+"\u00B0F":""));
     m.on("click",function(ev){L.DomEvent.stopPropagation(ev);selectGauge(id);});
     m.addTo(OV.gauges);
   });
@@ -507,13 +508,14 @@ function selectGauge(id){
 }
 function loadHist(){
   var id=S.selGauge, ri=rangeInfo(), tok=++histReq; S.gaugeHist=null; render();
-  var url="https://waterservices.usgs.gov/nwis/"+ri[3]+"/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060,00065&period="+ri[2]+(ri[3]==="dv"?"&statCd=00003":"");
+  var url="https://waterservices.usgs.gov/nwis/"+ri[3]+"/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060,00065,00010&period="+ri[2]+(ri[3]==="dv"?"&statCd=00003":"");
   getJSON(url,45000).then(function(j){
     if(tok!==histReq) return;
     var out={};
     ((j.value&&j.value.timeSeries)||[]).forEach(function(t){
       var code=t.variable.variableCode[0].value;
-      var vals=((t.values[0]&&t.values[0].value)||[]).map(function(x){return {t:x.dateTime,v:parseFloat(x.value)};}).filter(function(x){return isFinite(x.v)&&x.v>-999;});
+      var cvt=code==="00010"?function(v){return v*9/5+32;}:function(v){return v;};
+      var vals=((t.values[0]&&t.values[0].value)||[]).map(function(x){return {t:x.dateTime,v:cvt(parseFloat(x.value))};}).filter(function(x){return isFinite(x.v)&&x.v>-999;});
       if(!out[code]||vals.length>out[code].length) out[code]=vals;
     });
     S.gaugeHist=out; render();
@@ -989,15 +991,15 @@ function viewWater(){
   if(S.selGauge&&S.gauges[S.selGauge]){
     var g=S.gauges[S.selGauge];
     h+='<div class="row"><div class="card" style="flex-basis:100%"><b>USGS '+esc(g.id)+'</b><div class="mid">'+esc(g.name)+'</div><div class="dim small">'+
-       (g.h?f2(g.h.v)+' ft stage':'')+(g.h&&g.q?' \u2022 ':'')+(g.q?Math.round(g.q.v)+' cfs flow':'')+' \u2022 '+ago((g.h||g.q).t)+'</div></div></div>';
+       (g.h?f2(g.h.v)+' ft stage':'')+(g.h&&g.q?' \u2022 ':'')+(g.q?Math.round(g.q.v)+' cfs flow':'')+(g.w?' \u2022 '+Math.round(g.w.v)+'\u00B0F water':'')+' \u2022 '+ago((g.h||g.q).t)+'</div></div></div>';
     h+=rangeBar();
     if(!S.gaugeHist) h+='<div class="msg" style="margin-top:8px">Loading '+rangeInfo()[4]+' of history\u2026</div>';
     else if(S.gaugeHist.err) h+='<div class="msg err" style="margin-top:8px">History failed ('+esc(S.gaugeHist.err)+').</div>';
     else {
-      var sp=spark(S.gaugeHist["00065"],"Stage","ft","Gage height")+spark(S.gaugeHist["00060"],"Flow","ft\u00B3/s","Discharge");
+      var sp=spark(S.gaugeHist["00065"],"Stage","ft","Gage height")+spark(S.gaugeHist["00060"],"Flow","ft\u00B3/s","Discharge")+spark(S.gaugeHist["00010"],"Water temperature","\u00B0F","Water temp");
       h+=sp||'<div class="msg" style="margin-top:8px">No data for this gauge over '+rangeInfo()[4]+'. Try a shorter range.</div>';
     }
-    h+='<p><button class="btn" id="back">Back to gauge list</button></p>';
+    h+=forecastHtml(g)+'<p><button class="btn" id="back">Back to gauge list</button></p>';
   } else {
     var ids=Object.keys(S.gauges);
     if(S.gaugeMsg) h+='<div class="msg">'+esc(S.gaugeMsg)+'</div>';
@@ -1015,14 +1017,145 @@ function viewWater(){
   return h;
 }
 function dist(g){var dx=(g.lon-S.pt.lon)*Math.cos(S.pt.lat*Math.PI/180),dy=g.lat-S.pt.lat;return dx*dx+dy*dy;}
+
+/* ---------- flow forecast: "similar past days" method ---------- */
+function addDays(s,n){ var d=new Date(s+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function dayDiff(a,b){ return Math.round((new Date(b+"T12:00:00Z")-new Date(a+"T12:00:00Z"))/86400000); }
+function dayName(s){ var d=new Date(s+"T12:00:00Z"); return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]+" "+d.getUTCDate(); }
+function wQuant(pairs,qs){ // pairs: [value,weight]; returns values at quantiles qs
+  pairs.sort(function(a,b){return a[0]-b[0];});
+  var tot=0,i; pairs.forEach(function(p){tot+=p[1];});
+  return qs.map(function(q){ var c=0; for(i=0;i<pairs.length;i++){ c+=pairs[i][1]; if(c>=q*tot-1e-12) return pairs[i][0]; } return pairs[pairs.length-1][0]; });
+}
+function avgSeries(j,key){ // Open-Meteo multi-point daily series -> {date:avg}
+  var arr=Array.isArray(j)?j:[j], out={}, cnt={};
+  arr.forEach(function(a){ var d=a.daily; if(!d) return; d.time.forEach(function(t,i){ var v=d[key][i]; if(v==null) return; out[t]=(out[t]||0)+v; cnt[t]=(cnt[t]||0)+1; }); });
+  Object.keys(out).forEach(function(t){ out[t]/=cnt[t]; }); return out;
+}
+function parseDv(j){ // -> {"00060":{date:val},"00065":{...}}
+  var o={}; ((j.value&&j.value.timeSeries)||[]).forEach(function(t){
+    var code=t.variable.variableCode[0].value, m=o[code]||(o[code]={});
+    ((t.values[0]&&t.values[0].value)||[]).forEach(function(x){ var v=parseFloat(x.value); if(isFinite(v)&&v>-999) m[x.dateTime.slice(0,10)]=v; });
+  }); return o;
+}
+function buildRating(Qd,Sd,T){ // stage as a function of flow from recent daily pairs
+  var pr=[]; Object.keys(Qd).forEach(function(d){ if(Sd[d]!=null&&Qd[d]>0&&dayDiff(d,T)<=730) pr.push([Math.log(Qd[d]),Sd[d]]); });
+  if(pr.length<60) return null; pr.sort(function(a,b){return a[0]-b[0];});
+  var nb=Math.min(18,Math.floor(pr.length/8)), pts=[], k;
+  for(k=0;k<nb;k++){ var a=Math.floor(k*pr.length/nb), b=Math.floor((k+1)*pr.length/nb), xs=[],ys=[],i;
+    for(i=a;i<b;i++){xs.push(pr[i][0]);ys.push(pr[i][1]);} xs.sort(function(x,y){return x-y;}); ys.sort(function(x,y){return x-y;});
+    pts.push([xs[xs.length>>1],ys[ys.length>>1]]); }
+  for(k=1;k<pts.length;k++) if(pts[k][1]<pts[k-1][1]) pts[k][1]=pts[k-1][1]; // stage can't fall as flow rises
+  return function(q){ var x=Math.log(q); if(x<pts[0][0]-0.15||x>pts[pts.length-1][0]+0.15) return null;
+    if(x<=pts[0][0]) return pts[0][1]; if(x>=pts[pts.length-1][0]) return pts[pts.length-1][1];
+    for(var i=1;i<pts.length;i++) if(x<=pts[i][0]){ var f=(x-pts[i-1][0])/Math.max(1e-9,pts[i][0]-pts[i-1][0]); return pts[i-1][1]+f*(pts[i][1]-pts[i-1][1]); } return null; };
+}
+function runModel(Qd,Pd,T){
+  var start=Object.keys(Qd).sort()[0], n=dayDiff(start,T)+3, q=[],p=[],doy=[],i,d;
+  for(i=0;i<n;i++){ d=addDays(start,i); q.push(Qd[d]>0?Qd[d]:NaN); p.push(Pd[d]!=null?Pd[d]:NaN); var dd=new Date(d+"T12:00:00Z"); doy.push((dd-new Date(Date.UTC(dd.getUTCFullYear(),0,0)))/86400000); }
+  var nT=dayDiff(start,T);
+  function feat(i){ var ante=p[i-3]+p[i-2]+p[i-1], a=2*Math.PI*doy[i]/365.25;
+    return [Math.log(q[i-1]),Math.sqrt(ante),Math.sqrt(p[i]),Math.sqrt(p[i+1]),Math.sqrt(p[i+2]),Math.sin(a),Math.cos(a)]; }
+  var rows=[],F=[],T1=[],T2=[];
+  for(i=3;i<=nT-3;i++){
+    if(!(q[i-1]>0&&q[i+1]>0&&q[i+2]>0)) continue; var ok=true,k; for(k=-3;k<=2;k++) if(!isFinite(p[i+k])) ok=false; if(!ok) continue;
+    rows.push(i); F.push(feat(i)); T1.push(Math.log(q[i+1])-Math.log(q[i-1])); T2.push(Math.log(q[i+2])-Math.log(q[i-1]));
+  }
+  if(rows.length<200) throw new Error("only "+rows.length+" usable past days of flow and rain (need about 200)");
+  var m=F[0].length, mu=[],sd=[],j; for(j=0;j<m;j++){ var s1=0,s2=0; F.forEach(function(f){s1+=f[j];}); mu[j]=s1/F.length; F.forEach(function(f){s2+=(f[j]-mu[j])*(f[j]-mu[j]);}); sd[j]=Math.sqrt(s2/F.length)||1; }
+  var Z=F.map(function(f){return f.map(function(v,j){return (v-mu[j])/sd[j];});});
+  var W1=[1.2,1,1.6,1.6,0,.7,.7], W2=[1.2,1,1.6,1.6,.8,.7,.7], K=Math.max(15,Math.round(rows.length*0.02));
+  function knn(z,W,TT,skipRow){ var ds=[],r,j; for(r=0;r<Z.length;r++){ if(skipRow!=null&&Math.abs(rows[r]-skipRow)<=3) continue; var s=0; for(j=0;j<m;j++){ var df=(z[j]-Z[r][j])*W[j]; s+=df*df; } ds.push([Math.sqrt(s),TT[r]]); }
+    ds.sort(function(a,b){return a[0]-b[0];}); return ds.slice(0,K).map(function(x){return [x[1],1/(x[0]+0.35)];}); }
+  function zOf(f){ return f.map(function(v,j){return (v-mu[j])/sd[j];}); }
+  var fq=feat(nT); if(!fq.every(isFinite)) throw new Error("missing recent flow or rain data");
+  var qs=[.1,.25,.5,.75,.9], base=q[nT-1];
+  var r1=wQuant(knn(zOf(fq),W1,T1),qs), r2=wQuant(knn(zOf(fq),W2,T2),qs);
+  var fd=fq.slice(); fd[2]=0; fd[3]=0; fd[4]=0; // same situation but no more rain
+  var d1=wQuant(knn(zOf(fd),W1,T1),[.5])[0], d2=wQuant(knn(zOf(fd),W2,T2),[.5])[0];
+  // backtest: predict each past day from the other days (skipping its neighbors)
+  var errs=[],errsRain=[],inb=0,tot=0,inbR=0,totR=0, step=2;
+  for(var r=0;r<rows.length;r+=step){
+    var pr=wQuant(knn(Z[r],W1,T1,rows[r]),[.1,.5,.9]), act=T1[r], e=Math.abs(pr[1]-act), wet=(p[rows[r]]+p[rows[r]+1])>=0.4;
+    errs.push(e); tot++; if(act>=pr[0]&&act<=pr[2]) inb++;
+    if(wet){ errsRain.push(e); totR++; if(act>=pr[0]&&act<=pr[2]) inbR++; }
+  }
+  function med(a){ a=a.slice().sort(function(x,y){return x-y;}); return a.length?a[a.length>>1]:NaN; }
+  return { base:base, rain:[p[nT],p[nT+1],p[nT+2]],
+    t1:r1.map(function(x){return base*Math.exp(x);}), t2:r2.map(function(x){return base*Math.exp(x);}),
+    dry1:base*Math.exp(d1), dry2:base*Math.exp(d2),
+    loo:{n:tot,err:Math.exp(med(errs))-1,in80:inb/tot,nR:totR,errR:totR>=10?Math.exp(med(errsRain))-1:null,in80R:totR>=10?inbR/totR:null},
+    hist:(function(){ var h=[],k; for(k=9;k>=1;k--){ var v=q[nT-k]; if(v>0) h.push({d:addDays(T,-k),v:v}); } return h; })() };
+}
+var fcReq=0;
+function runForecast(){
+  var id=S.selGauge, g=S.gauges[id]; if(!g||!g.q) return;
+  var key=id+"|"+g.q.t.slice(0,13), tok=++fcReq;
+  if(S.fc&&S.fc.key===key&&S.fc.res&&Date.now()-S.fc.at<30*60000){ return; }
+  S.fc={key:key,busy:"Getting years of flow history\u2026",gid:id}; render();
+  var T=g.q.t.slice(0,10), s0=addDays(T,-1460), sw=g.lat.toFixed(3)+"", pts=[[0,0],[.08,0],[-.08,0],[0,.08],[0,-.08]];
+  var la=pts.map(function(o){return (g.lat+o[0]).toFixed(3);}).join(","), lo=pts.map(function(o){return (g.lon+o[1]).toFixed(3);}).join(",");
+  var dvU="https://waterservices.usgs.gov/nwis/dv/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060,00065&statCd=00003&startDT="+s0+"&endDT="+addDays(T,-1);
+  var arU="https://archive-api.open-meteo.com/v1/archive?latitude="+la+"&longitude="+lo+"&start_date="+s0+"&end_date="+addDays(T,-9)+"&daily=precipitation_sum&precipitation_unit=inch&timezone=auto";
+  var fcU="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&daily=precipitation_sum&precipitation_unit=inch&timezone=auto&past_days=8&forecast_days=3";
+  Promise.all([getJSON(dvU,60000),getJSON(arU,60000),getJSON(fcU,30000)]).then(function(r){
+    if(tok!==fcReq) return;
+    var dv=parseDv(r[0]), Qd=dv["00060"]||{}, Sd=dv["00065"]||{}, Pd=avgSeries(r[1],"precipitation_sum"), Pf=avgSeries(r[2],"precipitation_sum");
+    Object.keys(Pf).forEach(function(d){ Pd[d]=Pf[d]; });
+    var yest=addDays(T,-1), need=null;
+    if(!(Qd[yest]>0)) need=getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060&startDT="+yest+"T00:00&endDT="+yest+"T23:59",30000).then(function(j){
+      var vs=[]; ((j.value&&j.value.timeSeries)||[]).forEach(function(t){ ((t.values[0]&&t.values[0].value)||[]).forEach(function(x){ var v=parseFloat(x.value); if(isFinite(v)&&v>=0) vs.push(v); }); });
+      if(vs.length>=40) Qd[yest]=vs.reduce(function(a,b){return a+b;},0)/vs.length; });
+    return Promise.resolve(need).then(function(){
+      if(tok!==fcReq) return;
+      S.fc.busy="Comparing today with similar past days\u2026"; render();
+      return new Promise(function(res){ setTimeout(res,30); }).then(function(){
+        var res=runModel(Qd,Pd,T), rt=buildRating(Qd,Sd,T);
+        res.stage=rt?{t1:res.t1.map(rt),t2:res.t2.map(rt),dry1:rt(res.dry1)}:null; res.T=T; res.years=Math.round(Object.keys(Qd).length/36.5)/10;
+        S.fc={key:key,gid:id,res:res,at:Date.now()}; render();
+      });
+    });
+  }).catch(function(e){ if(tok!==fcReq) return; S.fc={key:key,gid:id,err:(e&&e.name==="AbortError")?"a data service took too long":(e&&e.message)||"failed"}; render(); });
+}
+function fcChart(res,nowQ){
+  var W=340,H=190,L=44,R=10,T0=10,B=26, days=[],k; for(k=-9;k<=2;k++) days.push(addDays(res.T,k));
+  var allv=res.hist.map(function(h){return h.v;}).concat(res.t1,res.t2,[nowQ]); var mn=Math.min.apply(null,allv)*0.85, mx=Math.max.apply(null,allv)*1.08; mn=Math.max(0,mn);
+  function X(i){return L+(i/(days.length-1))*(W-L-R);} function Y(v){return T0+(1-(v-mn)/(mx-mn))*(H-T0-B);}
+  var yt=niceTicks(mn,mx,4), g="";
+  yt.ticks.forEach(function(v){ var y=f1(Y(v)); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+fmtVal(v,yt.step)+'</text>'; });
+  [0,3,6,9,10,11].forEach(function(i){ var d=days[i]; g+='<text x="'+f1(X(i))+'" y="'+(H-B+13)+'" text-anchor="'+(i===11?"end":"middle")+'">'+d.slice(5,7)*1+"/"+d.slice(8,10)*1+'</text>'; });
+  var line=res.hist.map(function(h){return f1(X(days.indexOf(h.d)))+","+f1(Y(h.v));}).join(" ");
+  var pr=[1,2].map(function(n){ var a=n===1?res.t1:res.t2, x=f1(X(9+n));
+    return '<line x1="'+x+'" x2="'+x+'" y1="'+f1(Y(a[4]))+'" y2="'+f1(Y(a[0]))+'" stroke="#ffb454" stroke-width="2" opacity=".6"/><line x1="'+x+'" x2="'+x+'" y1="'+f1(Y(a[3]))+'" y2="'+f1(Y(a[1]))+'" stroke="#ffb454" stroke-width="7" stroke-linecap="round"/><circle cx="'+x+'" cy="'+f1(Y(a[2]))+'" r="4.5" fill="#fff" stroke="#06121f" stroke-width="1.5"/>'; }).join("");
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+'<text x="10" y="'+((T0+H-B)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T0+H-B)/2)+')">Daily average flow (ft\u00B3/s)</text>'+
+    '<line x1="'+L+'" x2="'+L+'" y1="'+T0+'" y2="'+(H-B)+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="#4a5a6c"/>'+
+    '<polyline points="'+line+'" fill="none" stroke="#4da3ff" stroke-width="2"/>'+
+    '<circle cx="'+f1(X(9))+'" cy="'+f1(Y(nowQ))+'" r="4" fill="#06121f" stroke="#4da3ff" stroke-width="2"/>'+pr+'</svg>';
+}
+function forecastHtml(g){
+  if(!g.q) return "";
+  var F=S.fc&&S.fc.gid===g.id?S.fc:null, h='<h4>Predicted flow, next 2 days</h4>';
+  if(!F) return h+'<div class="msg">Estimates tomorrow\'s flow from this gauge\'s own history: how it moved on past days with similar flow, season and rain. It then uses the rain forecast. Takes about 10 seconds.</div><p><button class="btn" id="fcgo">Predict this gauge</button></p>';
+  if(F.busy) return h+'<div class="msg">'+esc(F.busy)+'</div>';
+  if(F.err) return h+'<div class="msg err">Couldn\'t build the prediction ('+esc(F.err)+').</div><p><button class="btn" id="fcgo">Try again</button></p>';
+  var r=F.res, c=function(v){return Math.round(v).toLocaleString();}, st=function(a){return a&&a[2]!=null?a:null;};
+  h+=fcChart(r,g.q.v)+'<div class="dim small" style="margin-bottom:6px">Blue: daily average flow. Hollow dot: now. Orange: predicted daily average, with the middle half as the thick bar and 80% of similar past days as the thin line.</div>';
+  function card(lbl,a,stg,day){ return '<div class="card"><b>'+lbl+' ('+dayName(day)+')</b><div class="mid">'+c(a[2])+' cfs</div><div class="dim small">Likely '+c(a[1])+'\u2013'+c(a[3])+' (80%: '+c(a[0])+'\u2013'+c(a[4])+')'+(stg?'<br>About '+f2(stg[2])+' ft stage':'')+'</div></div>'; }
+  h+='<div class="row">'+card("Tomorrow",r.t1,r.stage&&st(r.stage.t1),addDays(r.T,1))+card("Day after",r.t2,r.stage&&st(r.stage.t2),addDays(r.T,2))+'</div>';
+  h+='<div class="small" style="margin:8px 0"><b>Rain used</b> (average of 5 points around the gauge): today '+f2(r.rain[0])+' in, tomorrow '+f2(r.rain[1])+' in, '+dayName(addDays(r.T,2)).split(" ")[0]+' '+f2(r.rain[2])+' in. If no more rain fell, tomorrow would likely be about '+c(r.dry1)+' cfs'+(r.stage&&r.stage.dry1!=null?' (about '+f2(r.stage.dry1)+' ft)':'')+'.</div>';
+  var L=r.loo; h+='<div class="small dim">How this method did on '+L.n+' past days (about '+r.years+' years of data): the middle guess was off by '+Math.round(L.err*100)+'% typically, and the real flow landed inside the 80% range on '+Math.round(L.in80*100)+'% of days.'+(L.errR!=null?' On wet days it was off by '+Math.round(L.errR*100)+'% typically ('+L.nR+' days).':'')+'</div>';
+  h+='<div class="small dim" style="margin-top:6px">This is a statistical estimate built from this gauge\'s own records, not an official forecast. It can be wrong for storms bigger than the gauge has seen, snowmelt, ice, or rain that falls in one spot. Stage is converted from flow using the gauge\'s recent readings. Based on yesterday\'s average flow of '+c(r.base)+' cfs.</div><p><button class="btn" id="fcgo">Recalculate</button></p>';
+  return h;
+}
 function gaugeList(ids){
   return ids.map(function(id){
     var g=S.gauges[id];
     return '<div class="alert" style="border-left-color:#5ad19a;cursor:pointer" data-g="'+esc(id)+'"><b>'+esc(g.name)+'</b><div class="dim small">'+
-      (g.h?f2(g.h.v)+' ft':'')+(g.h&&g.q?' \u2022 ':'')+(g.q?Math.round(g.q.v)+' cfs':'')+'</div></div>';
+      (g.h?f2(g.h.v)+' ft':'')+(g.h&&g.q?' \u2022 ':'')+(g.q?Math.round(g.q.v)+' cfs':'')+(g.w?((g.h||g.q)?' \u2022 ':'')+Math.round(g.w.v)+'\u00B0F':'')+'</div></div>';
   }).join("");
 }
 body.addEventListener("click",function(e){
+  if(e.target.id==="fcgo"){ S.fc=null; runForecast(); return; }
   var el=e.target.closest&&e.target.closest("[data-g]"); if(el) selectGauge(el.dataset.g);
   var rg=e.target.closest&&e.target.closest("[data-r]"); if(rg){S.gaugeRange=rg.dataset.r; loadHist();}
 });
