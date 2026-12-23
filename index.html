@@ -25,7 +25,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1
 .done{position:sticky;bottom:0;margin-top:10px;box-shadow:0 -8px 10px var(--panel);width:100%;min-height:46px;border-radius:10px;border:0;background:var(--acc);color:#06121f;font-size:16px;font-weight:700;touch-action:manipulation}
 #sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheet,42vh);background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;z-index:1001;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 #grab{display:flex;justify-content:center;padding:10px 0 6px;cursor:pointer;touch-action:manipulation}
-#grab{position:relative}#ver{position:absolute;right:12px;top:8px;font-size:10px;color:var(--dim);pointer-events:none}
+#grab{position:relative}.stlab{color:#fff;font:600 11px system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
+#ver{position:absolute;right:12px;top:8px;font-size:10px;color:var(--dim);pointer-events:none}
 html.bigsheet #top{display:none}
 #grab i{width:38px;height:4px;border-radius:2px;background:var(--line)}
 #tabs{display:flex;gap:4px;padding:0 8px 6px;border-bottom:1px solid var(--line)}
@@ -70,7 +71,7 @@ a{color:var(--acc)}
 </div>
 <div id="menu"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v3 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v4 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="now">Now</button>
     <button class="tab" data-t="rain">Rain</button>
@@ -97,7 +98,7 @@ var S = {
   alertsPt:null, alertsState:null, alertsErr:null,
   shed:null, shedRain:null, shedStep:null, shedErr:null, lastTap:null,
   gauges:{}, gaugeMsg:"", selGauge:null, gaugeHist:null, gaugeRange:"3d",
-  layers:{radar:"now", sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
+  layers:{radar:"now", storms:true, sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
   aq:null, camps:[], campMsg:"", findQ:"", findRes:null, findBusy:false, findErr:null,
   land:null,
   state:"OH"
@@ -144,6 +145,7 @@ var OV = {
   terrain:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}",{opacity:.5,maxZoom:16,zIndex:2,className:"multiply",attribution:"USGS The National Map"}),
   trails:L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png",{opacity:.85,maxZoom:18,zIndex:5,attribution:"Trails: waymarkedtrails.org / OpenStreetMap"}),
   camps:L.layerGroup(),
+  storms:L.layerGroup(),
   alerts:L.layerGroup(),
   gauges:L.layerGroup()
 };
@@ -166,7 +168,7 @@ var LAND={
 var landLayer=L.layerGroup().addTo(map);
 var ptMarker = L.circleMarker([S.pt.lat,S.pt.lon],{interactive:false,radius:8,color:"#fff",weight:2,fillColor:"#4da3ff",fillOpacity:1}).addTo(map);
 var shedLayer = L.layerGroup().addTo(map);
-OV.radar.addTo(map); OV.gauges.addTo(map);
+OV.radar.addTo(map); OV.gauges.addTo(map); if(S.layers.storms) OV.storms.addTo(map);
 
 /* radar loop */
 var loopTimer=null, loopLayers=[], loopI=0;
@@ -191,12 +193,74 @@ function startLoop(){
   },700);
 }
 
+/* ---------- storm tracks (NWS storm cell tracking via Iowa Mesonet) ---------- */
+var stormData=null, stormAt=0, stormTimer=null;
+function dest(lat,lon,brg,km){ var b=brg*Math.PI/180; return [lat+km*Math.cos(b)/111.2, lon+km*Math.sin(b)/(111.2*Math.cos(lat*Math.PI/180))]; }
+function drawStorms(){
+  OV.storms.clearLayers(); if(!S.layers.storms||!stormData) return;
+  var bd=map.getBounds().pad(0.4), z=map.getZoom(), n=0;
+  (stormData.features||[]).forEach(function(f){
+    var p=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c) return;
+    var lat=c[1], lon=c[0]; if(!bd.contains([lat,lon])) return;
+    var sp=+p.sknt||0, dbz=+p.max_dbz||0; if(sp<3||dbz<30) return;
+    var brg=((+p.drct||0)+180)%360, kmh=sp*1.852, pts=[[lat,lon]], t;
+    for(t=1;t<=4;t++) pts.push(dest(lat,lon,brg,kmh*t*0.25));
+    var hot=(+p.poh>=50)||(+p.meso>=3)||(+p.tvs>0&&String(p.tvs)!=="NONE"), col=hot?"#ff5a4d":"#ffffff";
+    L.polyline(pts,{color:"#000",weight:4.5,opacity:.55,interactive:false}).addTo(OV.storms);
+    L.polyline(pts,{color:col,weight:2,opacity:1,interactive:false}).addTo(OV.storms);
+    for(t=1;t<=4;t++){ var q=pts[t], a=dest(q[0],q[1],brg+90,2.5), b=dest(q[0],q[1],brg-90,2.5);
+      L.polyline([a,b],{color:"#000",weight:4.5,opacity:.55,interactive:false}).addTo(OV.storms);
+      L.polyline([a,b],{color:col,weight:2,opacity:1,interactive:false}).addTo(OV.storms); }
+    L.circleMarker([lat,lon],{radius:3.5,color:"#000",weight:1,fillColor:col,fillOpacity:1,interactive:false}).addTo(OV.storms);
+    if(z>=7){ var end=pts[4];
+      L.marker(end,{interactive:false,icon:L.divIcon({className:"stlab",html:Math.round(sp*1.15078)+" mph"+(hot?" \u26A0":""),iconSize:[60,14],iconAnchor:[-4,7]})}).addTo(OV.storms); }
+    n++;
+  });
+  drawStorms.n=n;
+}
+function loadStorms(force){
+  if(!S.layers.storms) return;
+  if(stormData&&!force&&Date.now()-stormAt<45000){ drawStorms(); return; }
+  getJSON("https://mesonet.agron.iastate.edu/geojson/nexrad_attr.py",15000).then(function(j){ stormData=j; stormAt=Date.now(); drawStorms(); }).catch(function(){});
+}
+map.on("moveend",function(){ clearTimeout(stormTimer); stormTimer=setTimeout(function(){ drawStorms(); },250); });
+setInterval(function(){ if(!document.hidden) loadStorms(true); },60000);
+setTimeout(function(){ loadStorms(); },800);
+
 /* ---------- menus ---------- */
 var menuOpen=null;
 function setOn(layer,on){ if(on){ if(!map.hasLayer(layer)) layer.addTo(map); } else if(map.hasLayer(layer)) map.removeLayer(layer); }
+/* sharp single-site radar: nearest NWS radar to the map center */
+var siteLayer=null, siteId=null, siteProd=null, siteCache={}, siteTimer=null;
+function clearSite(){ if(siteLayer){ map.removeLayer(siteLayer); siteLayer=null; } siteId=null; siteProd=null; }
+function siteLookup(lat,lon){
+  var key=(Math.round(lat*2)/2)+","+(Math.round(lon*2)/2);
+  if(siteCache[key]) return Promise.resolve(siteCache[key]);
+  return getJSON("https://api.weather.gov/points/"+lat.toFixed(4)+","+lon.toFixed(4),15000).then(function(j){
+    var r=j.properties&&j.properties.radarStation; if(!r) throw new Error("no radar");
+    r=String(r).replace(/^K/,""); siteCache[key]=r; return r;
+  });
+}
+function applySite(){
+  var mode=S.layers.radar; if(mode!=="site"&&mode!=="srv"){ clearSite(); return; }
+  var c=map.getCenter(), want=mode, mine=want+Date.now(); applySite.tok=mine;
+  siteLookup(c.lat,c.lng).then(function(id){
+    if(applySite.tok!==mine||(S.layers.radar!=="site"&&S.layers.radar!=="srv")) return;
+    var prod=want==="srv"?"N0S":"N0B";
+    if(siteLayer&&siteId===id&&siteProd===prod) return;
+    clearSite(); siteId=id; siteProd=prod;
+    siteLayer=L.tileLayer(MES+"ridge::"+id+"-"+prod+"-0/{z}/{x}/{y}.png",{opacity:.8,maxNativeZoom:10,maxZoom:19,zIndex:4,attribution:"NEXRAD "+id+" via Iowa Env. Mesonet"}).addTo(map);
+    badge.style.display="block"; badge.textContent=(prod==="N0S"?"Wind motion, radar ":"Sharp radar, ")+"K"+id;
+  }).catch(function(){
+    if(applySite.tok!==mine) return;
+    toast("Couldn't find the nearest radar, showing the national one."); S.layers.radar="now"; applyRadar(); renderMenu(); updateButtons();
+  });
+}
+map.on("moveend",function(){ if(S.layers.radar==="site"||S.layers.radar==="srv"){ clearTimeout(siteTimer); siteTimer=setTimeout(applySite,700); } });
+setInterval(function(){ if(siteLayer&&!document.hidden) siteLayer.redraw(); },120000);
 function applyRadar(){
-  stopLoop(); setOn(OV.radar,false);
-  if(S.layers.radar==="now") setOn(OV.radar,true); else if(S.layers.radar==="loop") startLoop();
+  stopLoop(); setOn(OV.radar,false); clearSite(); badge.style.display="none";
+  if(S.layers.radar==="now") setOn(OV.radar,true); else if(S.layers.radar==="loop") startLoop(); else if(S.layers.radar==="site"||S.layers.radar==="srv") applySite();
 }
 function setRain(v){ ["r1","r24","r48","r72"].forEach(function(k){ setOn(OV[k],v===k); }); }
 function setOpt(k,v){
@@ -210,6 +274,7 @@ function setOpt(k,v){
   else { // checkboxes
     Ly[k]=!Ly[k];
     if(k==="alerts"){ setOn(OV.alerts,Ly.alerts); if(Ly.alerts) loadAlertsState(); }
+    else if(k==="storms"){ setOn(OV.storms,Ly.storms); if(Ly.storms) loadStorms(); }
     else if(k==="gauges"){ setOn(OV.gauges,Ly.gauges); if(Ly.gauges) loadGauges(); }
     else if(k==="parcels"||k==="pub"){
       setOn(LAND[k],Ly[k]);
@@ -236,10 +301,10 @@ function findHtml(){
 function renderMenu(){
   var m=$("#menu"), Ly=S.layers, h="";
   if(menuOpen==="wx"){
-    h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop");
+    h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop")+opt("radar","site","Sharp radar (nearest site)","Sharper than the national map, one radar at a time",0,Ly.radar==="site")+opt("radar","srv","Wind motion (nearest site)","Storm-relative velocity: spots rotation and wind shifts",0,Ly.radar==="srv");
     h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
     h+='<h5>Rain that already fell</h5>'+opt("rain","off","Off","",0,Ly.rain==="off")+opt("rain","r1","Last hour","Where it\'s raining hardest",0,Ly.rain==="r1")+opt("rain","r24","Last 24 hours","Rainfall totals map",0,Ly.rain==="r24")+opt("rain","r48","Last 48 hours","Rainfall totals map",0,Ly.rain==="r48")+opt("rain","r72","Last 72 hours","Rainfall totals map",0,Ly.rain==="r72");
-    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
+    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
   } else if(menuOpen==="map"){
     h+='<h5>Map style</h5>'+BASES.map(function(b,i){return opt("base",i,b.name,b.sub,0,S.base===i);}).join("");
     h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps);
@@ -255,7 +320,7 @@ function updateButtons(){
   $("#bWx").classList.toggle("on",menuOpen==="wx");
   $("#bMap").classList.toggle("on",menuOpen==="map");
   $("#bFind").classList.toggle("on",menuOpen==="find");
-  $("#bWx").innerHTML=(S.layers.radar==="loop"?"Loop":S.layers.radar==="now"?"Radar":"Weather")+" &#9662;";
+  $("#bWx").innerHTML=(S.layers.radar==="loop"?"Loop":S.layers.radar==="site"?"Sharp":S.layers.radar==="srv"?"Wind":S.layers.radar==="now"?"Radar":"Weather")+" &#9662;";
   $("#bMap").innerHTML=BASES[S.base].name+" &#9662;";
 }
 function openMenu(which){ menuOpen=(menuOpen===which)?null:which; renderMenu(); updateButtons(); }
