@@ -52,6 +52,7 @@ svg text{fill:var(--dim);font-size:9px}
 input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px;text-align:center;text-transform:uppercase}
 .leaflet-container{background:#0b0f14;font:inherit}
 .multiply{mix-blend-mode:multiply}
+.locbtn{margin-bottom:34px!important}.locbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}
 .qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
 a{color:var(--acc)}
 .leaflet-control-attribution{font-size:9px!important}
@@ -344,6 +345,8 @@ $("#grab").addEventListener("click",function(){
 $$(".tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.t);});});
 function setTab(t){
   S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);});
+  if(t!=="land" && S.land){ landReq++; S.land=null; landLayer.clearLayers(); }
+  if(t==="land" && S.landPending){ var lq=S.landPending; S.landPending=null; queryLand(lq.lat,lq.lon); }
   if(t==="water" && S.shedPending && !S.selGauge){ var q=S.shedPending; S.shedPending=null; delineate(q.lat,q.lon); return; }
   render();
 }
@@ -354,10 +357,10 @@ map.on("click",function(e){
 function tapSpot(lat,lon){
   S.userTapped=true; // one tap loads weather, parcel and watershed for the same spot
   setPoint(lat,lon,"Dropped pin",false);
-  queryLand(lat,lon);
+  landReq++; S.land=null; landLayer.clearLayers(); S.landPending={lat:lat,lon:lon};
   S.lastTap={lat:lat,lon:lon}; S.shed=null; S.shedErr=null; S.shedRain=null; S.shedStep=null; shedLayer.clearLayers(); stopTick(); shedReq++;
   S.shedPending={lat:lat,lon:lon};
-  if(S.tab==="water") setTab("water"); else render();
+  if(S.tab==="water") setTab("water"); else if(S.tab==="land") setTab("land"); else render();
 }
 
 function modeBar(){ return ""; }
@@ -1129,6 +1132,24 @@ function viewLand(){
   else if(!L_.busy) h+='<div class="msg">Not on state land (ODNR) here.</div>';
   h+='<p class="dim small">Parcel lines come from county records and can be off by a few yards, and an owner name doesn\'t mean you can fish there. Use it to find out whose land it is, then check signs and ask permission. Ohio data only for now.</p>';
   return h;
+}
+
+/* ---------- locate button ---------- */
+var LocCtl=L.control({position:"bottomright"});
+LocCtl.onAdd=function(){
+  var d=L.DomUtil.create("div","leaflet-bar locbtn"); d.innerHTML='<a href="#" role="button" aria-label="Go to my location" title="My location"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#06121f" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#06121f"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></a>';
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.on(d,"click",function(e){ L.DomEvent.preventDefault(e); locateMe(); });
+  return d;
+};
+LocCtl.addTo(map);
+function locateMe(){
+  if(!navigator.geolocation){ toast("Location isn't available in this browser."); return; }
+  toast("Finding your location\u2026");
+  navigator.geolocation.getCurrentPosition(function(p){
+    S.userTapped=true; map.setView([p.coords.latitude,p.coords.longitude],Math.max(map.getZoom(),13));
+    tapSpot(p.coords.latitude,p.coords.longitude); S.pt.name="My location"; render();
+  },function(){ toast("Couldn't get your location. Check that location is allowed for this site."); },{timeout:12000,enableHighAccuracy:true});
 }
 
 /* ---------- boot ---------- */
