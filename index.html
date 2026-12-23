@@ -10,15 +10,24 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 #map{position:fixed;inset:0 0 var(--sheet,42vh) 0;background:#0b0f14}
-#top{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
-#top::-webkit-scrollbar{display:none}
-.chip{pointer-events:auto;flex:0 0 auto;border:1px solid var(--line);background:rgba(22,29,39,.92);color:var(--txt);padding:7px 11px;border-radius:999px;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#06121f;font-weight:600}
+#top{position:fixed;top:0;left:0;right:0;z-index:1600;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;display:flex;gap:6px}
+.chip{flex:1 1 0;min-height:46px;border:1px solid var(--line);background:rgba(22,29,39,.95);color:var(--txt);padding:8px 6px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#06121f}
+#menu{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 62px);max-height:calc(100vh - 110px);overflow-y:auto;z-index:1700;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 10px 12px;box-shadow:0 10px 30px #000a;display:none;-webkit-overflow-scrolling:touch}
+#menu h5{margin:12px 2px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 6px;background:none;border:0;border-bottom:1px solid #1f2a38;color:var(--txt);font-size:16px;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.opt small{display:block;color:var(--dim);font-size:12px;margin-top:1px}
+.opt .mk{flex:0 0 22px;height:22px;border:2px solid #4b5b70;border-radius:50%;position:relative}
+.opt.chk .mk{border-radius:6px}
+.opt.on .mk{border-color:var(--acc);background:var(--acc)}
+.opt.on .mk:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #06121f;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.opt.on{color:#fff}
+.done{margin-top:10px;width:100%;min-height:46px;border-radius:10px;border:0;background:var(--acc);color:#06121f;font-size:16px;font-weight:700;touch-action:manipulation}
 #sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheet,42vh);background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;z-index:1001;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-#grab{display:flex;justify-content:center;padding:6px 0 2px;cursor:pointer}
+#grab{display:flex;justify-content:center;padding:10px 0 6px;cursor:pointer;touch-action:manipulation}
 #grab i{width:38px;height:4px;border-radius:2px;background:var(--line)}
 #tabs{display:flex;gap:4px;padding:0 8px 6px;border-bottom:1px solid var(--line)}
-.tab{flex:1;background:none;border:0;color:var(--dim);padding:8px 4px;font-size:13px;border-radius:8px;cursor:pointer}
+.tab{flex:1;background:none;border:0;color:var(--dim);padding:10px 1px;font-size:12px;border-radius:8px;cursor:pointer;touch-action:manipulation}
 .tab.on{background:#1f2a38;color:var(--txt);font-weight:600}
 #body{flex:1;overflow-y:auto;padding:10px 12px 16px;-webkit-overflow-scrolling:touch}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -30,33 +39,33 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1
 .small{font-size:12px}
 h4{margin:12px 0 6px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:8px}
-.seg button{background:#1b2531;color:var(--dim);border:0;padding:7px 12px;font-size:13px;cursor:pointer}
+.seg{display:flex;width:100%}.seg button{flex:1;min-height:42px;background:#1b2531;color:var(--dim);border:0;padding:6px 4px;font-size:13px;cursor:pointer;touch-action:manipulation}
 .seg button.on{background:var(--acc);color:#06121f;font-weight:600}
 .alert{border-left:4px solid var(--bad);background:#1b2531;border-radius:6px;padding:8px 10px;margin-bottom:8px}
 .alert b{font-size:14px}
-.btn{background:#1f2a38;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer}
+.btn{background:#1f2a38;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:14px;cursor:pointer;touch-action:manipulation}
+details{margin-top:8px}summary{cursor:pointer;color:var(--dim);padding:6px 0}.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #1f2a38;padding:5px 0;font-size:13px}.kv span:first-child{color:var(--dim);flex:0 0 40%}.kv span:last-child{text-align:right;word-break:break-word}
 .msg{padding:10px;border:1px dashed var(--line);border-radius:8px;color:var(--dim)}
 .err{color:var(--bad)}
 svg text{fill:var(--dim);font-size:9px}
 .arrow{display:inline-block;transition:transform .3s}
 input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px;text-align:center;text-transform:uppercase}
 .leaflet-container{background:#0b0f14;font:inherit}
+.multiply{mix-blend-mode:multiply}
+.qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
+a{color:var(--acc)}
 .leaflet-control-attribution{font-size:9px!important}
-.leaflet-control-zoom{margin-top:52px!important}
+.leaflet-control-zoom{margin-top:62px!important}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="top">
-  <button class="chip on" data-l="radar">Radar</button>
-  <button class="chip" id="loop">&#9654; Loop</button>
-  <button class="chip" data-l="r24">Rain 24h</button>
-  <button class="chip" data-l="r48">Rain 48h</button>
-  <button class="chip" data-l="alerts">Alerts</button>
-  <button class="chip on" data-l="gauges">Gauges</button>
-  <button class="chip" id="base">Map: Street</button>
-  <button class="chip" id="loc">My location</button>
+  <button class="chip" id="bWx">Weather &#9662;</button>
+  <button class="chip" id="bMap">Map &#9662;</button>
+  <button class="chip" id="bFind">Find &#9662;</button>
 </div>
+<div id="menu"></div>
 <div id="sheet">
   <div id="grab"><i></i></div>
   <div id="tabs">
@@ -64,6 +73,8 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
     <button class="tab" data-t="rain">Rain</button>
     <button class="tab" data-t="water">Water</button>
     <button class="tab" data-t="alerts">Alerts</button>
+    <button class="tab" data-t="land">Land</button>
+    <button class="tab" data-t="camp">Camp</button>
   </div>
   <div id="body"></div>
 </div>
@@ -81,8 +92,11 @@ var S = {
   tab:"now",
   wx:null, wxErr:null,
   alertsPt:null, alertsState:null, alertsErr:null,
-  shed:null, shedRain:null, shedBusy:false, shedErr:null,
-  gauges:{}, gaugeMsg:"", selGauge:null, gaugeHist:null,
+  shed:null, shedRain:null, shedStep:null, shedErr:null, lastTap:null,
+  gauges:{}, gaugeMsg:"", selGauge:null, gaugeHist:null, gaugeRange:"3d",
+  layers:{radar:"now", sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
+  aq:null, camps:[], campMsg:"", findQ:"", findRes:null, findBusy:false, findErr:null,
+  land:null,
   state:"OH"
 };
 try{ var saved = localStorage.getItem("cw_state"); if(saved) S.state = saved; }catch(e){}
@@ -109,78 +123,211 @@ function debounce(fn,ms){var t;return function(){var a=arguments,c=this;clearTim
 /* ---------- map ---------- */
 var map = L.map("map",{zoomControl:true,preferCanvas:true}).setView([S.pt.lat,S.pt.lon],10);
 var BASES = [
-  {name:"Street", layer:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"})},
-  {name:"Topo", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"USGS The National Map"})},
-  {name:"Satellite", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"USGS The National Map"})}
+  {name:"Street", layer:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,zIndex:1,attribution:"&copy; OpenStreetMap"}), sub:"Roads and place names"},
+  {name:"Topo", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,zIndex:1,attribution:"USGS The National Map"}), sub:"Contour lines and terrain"},
+  {name:"Satellite", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,zIndex:1,attribution:"USGS The National Map"}), sub:"Aerial photos, good for reading pools"}
 ];
-var baseIdx = 0; BASES[0].layer.addTo(map);
+BASES[0].layer.addTo(map);
 var MES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
 var OV = {
-  radar: L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,attribution:"NEXRAD via Iowa Env. Mesonet"}),
-  r24:   L.tileLayer(MES+"q2-p24h-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,attribution:"MRMS via Iowa Env. Mesonet"}),
-  r48:   L.tileLayer(MES+"q2-p48h-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19}),
+  radar: L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:4,attribution:"NEXRAD via Iowa Env. Mesonet"}),
+  r24:   L.tileLayer(MES+"q2-p24h-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:3,attribution:"MRMS via Iowa Env. Mesonet"}),
+  r48:   L.tileLayer(MES+"q2-p48h-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:3}),
+  r1:    L.tileLayer(MES+"q2-n1p-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:3,attribution:"MRMS via Iowa Env. Mesonet"}),
+  r72:   L.tileLayer(MES+"q2-p72h-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:3}),
+  satir: L.tileLayer(MES+"goes-ir-4km-900913/{z}/{x}/{y}.png",{opacity:.65,maxNativeZoom:8,maxZoom:19,zIndex:2,attribution:"GOES via Iowa Env. Mesonet"}),
+  satvis:L.tileLayer(MES+"goes-vis-1km-900913/{z}/{x}/{y}.png",{opacity:.75,maxNativeZoom:9,maxZoom:19,zIndex:2,attribution:"GOES via Iowa Env. Mesonet"}),
+  terrain:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}",{opacity:.5,maxZoom:16,zIndex:2,className:"multiply",attribution:"USGS The National Map"}),
+  trails:L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png",{opacity:.85,maxZoom:18,zIndex:5,attribution:"Trails: waymarkedtrails.org / OpenStreetMap"}),
+  camps:L.layerGroup(),
   alerts:L.layerGroup(),
   gauges:L.layerGroup()
 };
-var ptMarker = L.circleMarker([S.pt.lat,S.pt.lon],{radius:8,color:"#fff",weight:2,fillColor:"#4da3ff",fillOpacity:1}).addTo(map);
+/* land layers: ArcGIS "export" images, one request per map tile */
+var PARCEL_SVC="https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer", PARCEL_LAYER=4;
+var PUB_SVC="https://gis2.ohiodnr.gov/arcgis/rest/services/OIT_Services/ODNR_Basemap_Streets_103_2/MapServer", PUB_LAYER=6;
+var ArcExport = L.TileLayer.extend({
+  initialize:function(svc,layer,opts){this._svc=svc;this._lyr=layer;L.TileLayer.prototype.initialize.call(this,"",opts);},
+  getTileUrl:function(c){
+    var sz=this.getTileSize(), nw=c.multiplyBy(sz.x), se=nw.add(sz), crs=L.CRS.EPSG3857;
+    var a=crs.project(this._map.unproject(nw,c.z)), b=crs.project(this._map.unproject(se,c.z));
+    return this._svc+"/export?bbox="+[a.x,b.y,b.x,a.y].join(",")+"&bboxSR=3857&imageSR=3857&size="+sz.x+","+sz.y+
+      "&format=png32&transparent=true&layers=show:"+this._lyr+"&f=image";
+  }
+});
+var LAND={
+  pub:new ArcExport(PUB_SVC,PUB_LAYER,{opacity:.55,zIndex:5,minZoom:8,maxZoom:19,attribution:"ODNR"}),
+  parcels:new ArcExport(PARCEL_SVC,PARCEL_LAYER,{opacity:.9,zIndex:6,minZoom:12,maxZoom:19,attribution:"Ohio parcels (county data)"})
+};
+var landLayer=L.layerGroup().addTo(map);
+var ptMarker = L.circleMarker([S.pt.lat,S.pt.lon],{interactive:false,radius:8,color:"#fff",weight:2,fillColor:"#4da3ff",fillOpacity:1}).addTo(map);
 var shedLayer = L.layerGroup().addTo(map);
 OV.radar.addTo(map); OV.gauges.addTo(map);
 
-$$("#top .chip[data-l]").forEach(function(b){
-  b.addEventListener("click",function(){
-    var k=b.dataset.l, on=!b.classList.contains("on");
-    b.classList.toggle("on",on);
-    if(k==="r24"||k==="r48"){ // rain accumulation layers are mutually exclusive
-      var other=k==="r24"?"r48":"r24";
-      if(on){ map.removeLayer(OV[other]); var ob=$('#top .chip[data-l="'+other+'"]'); ob.classList.remove("on"); }
-    }
-    if(on){ OV[k].addTo(map); if(k==="alerts") loadAlertsState(); if(k==="gauges") loadGauges(); }
-    else { map.removeLayer(OV[k]); if(k==="radar") stopLoop(); }
-  });
-});
-$("#base").addEventListener("click",function(){
-  map.removeLayer(BASES[baseIdx].layer);
-  baseIdx=(baseIdx+1)%BASES.length;
-  BASES[baseIdx].layer.addTo(map).bringToBack();
-  this.textContent="Map: "+BASES[baseIdx].name;
-});
-$("#loc").addEventListener("click",function(){
-  if(!navigator.geolocation){ toast("Location isn't available here."); return; }
-  navigator.geolocation.getCurrentPosition(function(p){
-    setPoint(p.coords.latitude,p.coords.longitude,"My location",true);
-  },function(){ toast("Couldn't get your location. Tap the map instead."); },{timeout:10000});
-});
-
 /* radar loop */
 var loopTimer=null, loopLayers=[], loopI=0;
+var badge=document.createElement("div");
+badge.style.cssText="position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 66px);z-index:1500;background:#000b;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;display:none";
+document.body.appendChild(badge);
 function stopLoop(){
   if(loopTimer){clearInterval(loopTimer);loopTimer=null;}
-  loopLayers.forEach(function(l){map.removeLayer(l);}); loopLayers=[];
-  $("#loop").classList.remove("on"); $("#loop").innerHTML="&#9654; Loop";
-  if($('#top .chip[data-l="radar"]').classList.contains("on")) OV.radar.addTo(map);
+  loopLayers.forEach(function(l){map.removeLayer(l);}); loopLayers=[]; badge.style.display="none";
 }
-$("#loop").addEventListener("click",function(){
-  if(loopTimer){ stopLoop(); return; }
-  var mins=["50","40","30","20","10","05"];
-  map.removeLayer(OV.radar);
+function startLoop(){
+  var mins=["50","40","30","20","10","05"], labels=["50 min ago","40 min ago","30 min ago","20 min ago","10 min ago","5 min ago","now"];
   loopLayers = mins.map(function(m){
-    return L.tileLayer(MES+"nexrad-n0q-900913-m"+m+"m/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19}).addTo(map);
+    return L.tileLayer(MES+"nexrad-n0q-900913-m"+m+"m/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19,zIndex:4}).addTo(map);
   });
-  loopLayers.push(L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19}).addTo(map));
-  var labels=["-50 min","-40 min","-30 min","-20 min","-10 min","-5 min","now"];
-  loopI=0;
-  this.classList.add("on");
-  var self=this;
+  loopLayers.push(L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19,zIndex:4}).addTo(map));
+  loopI=0; badge.style.display="block";
   loopTimer=setInterval(function(){
     loopLayers.forEach(function(l,i){l.setOpacity(i===loopI?.7:0);});
-    self.textContent="\u25A0 "+labels[loopI];
+    badge.textContent="Radar: "+labels[loopI];
     loopI=(loopI+1)%loopLayers.length;
   },700);
+}
+
+/* ---------- menus ---------- */
+var menuOpen=null;
+function setOn(layer,on){ if(on){ if(!map.hasLayer(layer)) layer.addTo(map); } else if(map.hasLayer(layer)) map.removeLayer(layer); }
+function applyRadar(){
+  stopLoop(); setOn(OV.radar,false);
+  if(S.layers.radar==="now") setOn(OV.radar,true); else if(S.layers.radar==="loop") startLoop();
+}
+function setRain(v){ ["r1","r24","r48","r72"].forEach(function(k){ setOn(OV[k],v===k); }); }
+function setOpt(k,v){
+  var Ly=S.layers;
+  if(k==="radar"){ Ly.radar=v; applyRadar(); }
+  else if(k==="sat"){ Ly.sat=v; setOn(OV.satir,v==="ir"); setOn(OV.satvis,v==="vis"); }
+  else if(k==="rain"){ Ly.rain=v; setRain(v); }
+  else if(k==="base"){
+    map.removeLayer(BASES[S.base].layer); S.base=+v; BASES[S.base].layer.addTo(map);
+  }
+  else { // checkboxes
+    Ly[k]=!Ly[k];
+    if(k==="alerts"){ setOn(OV.alerts,Ly.alerts); if(Ly.alerts) loadAlertsState(); }
+    else if(k==="gauges"){ setOn(OV.gauges,Ly.gauges); if(Ly.gauges) loadGauges(); }
+    else if(k==="parcels"||k==="pub"){
+      setOn(LAND[k],Ly[k]);
+      if(Ly[k] && map.getZoom()<(k==="parcels"?13:9)) toast(k==="parcels"?"Zoom in closer to see property lines.":"Zoom in to see public land.");
+    }
+    else if(k==="terrain"||k==="trails"){ setOn(OV[k],Ly[k]); }
+    else if(k==="camps"){ setOn(OV.camps,Ly.camps); if(Ly.camps){ loadCamps(); if(map.getZoom()<9) toast("Zoom in to load campsites."); } }
+  }
+  renderMenu(); updateButtons();
+}
+function opt(k,v,label,sub,chk,on){
+  return '<button class="opt'+(chk?' chk':'')+(on?' on':'')+'" data-k="'+k+'" data-v="'+v+'"><span class="mk"></span><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+}
+function findHtml(){
+  var h='<h5>Search a place</h5><div style="display:flex;gap:6px"><input id="q" class="qin" placeholder="Town, lake or park" value="'+esc(S.findQ||"")+'" autocomplete="off" autocapitalize="words"><button class="btn" id="qgo">Search</button></div>';
+  if(S.findBusy) h+='<div class="msg" style="margin-top:8px">Searching\u2026</div>';
+  if(S.findErr) h+='<div class="msg err" style="margin-top:8px">'+esc(S.findErr)+'</div>';
+  (S.findRes||[]).forEach(function(r,i){
+    h+='<button class="opt" data-f="'+i+'"><span class="mk" style="border-radius:50%"></span><span>'+esc(r.name)+'<small>'+esc([r.admin1,r.country].filter(Boolean).join(", "))+'</small></span></button>';
+  });
+  h+='<h5>Or</h5><button class="opt" data-f="gps"><span class="mk" style="border-radius:50%"></span><span>Use my current location<small>Your phone will ask permission</small></span></button>';
+  return h;
+}
+function renderMenu(){
+  var m=$("#menu"), Ly=S.layers, h="";
+  if(menuOpen==="wx"){
+    h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop");
+    h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
+    h+='<h5>Rain that already fell</h5>'+opt("rain","off","Off","",0,Ly.rain==="off")+opt("rain","r1","Last hour","Where it\'s raining hardest",0,Ly.rain==="r1")+opt("rain","r24","Last 24 hours","Rainfall totals map",0,Ly.rain==="r24")+opt("rain","r48","Last 48 hours","Rainfall totals map",0,Ly.rain==="r48")+opt("rain","r72","Last 72 hours","Rainfall totals map",0,Ly.rain==="r72");
+    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
+  } else if(menuOpen==="map"){
+    h+='<h5>Map style</h5>'+BASES.map(function(b,i){return opt("base",i,b.name,b.sub,0,S.base===i);}).join("");
+    h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps);
+    h+='<h5>Land lines (Ohio)</h5>'+opt("parcels","t","Property lines","Parcel boundaries. Zoom in to see them",1,Ly.parcels)+opt("pub","t","Public land","State land from ODNR",1,Ly.pub);
+    h+='<div class="dim small" style="margin:8px 2px">To see who owns a parcel, pick <b>Tap: property</b> in the bottom panel, then tap the map.</div>';
+  } else if(menuOpen==="find"){
+    h+=findHtml();
+  }
+  if(menuOpen) h+='<button class="done" id="menuDone">Done</button>';
+  m.innerHTML=h; m.style.display=menuOpen?"block":"none";
+}
+function updateButtons(){
+  $("#bWx").classList.toggle("on",menuOpen==="wx");
+  $("#bMap").classList.toggle("on",menuOpen==="map");
+  $("#bFind").classList.toggle("on",menuOpen==="find");
+  $("#bWx").innerHTML=(S.layers.radar==="loop"?"Loop":S.layers.radar==="now"?"Radar":"Weather")+" &#9662;";
+  $("#bMap").innerHTML=BASES[S.base].name+" &#9662;";
+}
+function openMenu(which){ menuOpen=(menuOpen===which)?null:which; renderMenu(); updateButtons(); }
+function closeMenu(){ if(menuOpen){menuOpen=null;renderMenu();updateButtons();} }
+$("#bWx").addEventListener("click",function(){openMenu("wx");});
+$("#bMap").addEventListener("click",function(){openMenu("map");});
+$("#bFind").addEventListener("click",function(){openMenu("find");});
+$("#sheet").addEventListener("pointerdown",function(){ closeMenu(); });
+
+/* place search (Open-Meteo geocoding) and GPS */
+function doSearch(){
+  var q=($("#q")&&$("#q").value||"").trim(); S.findQ=q;
+  if(q.length<2){ S.findErr="Type at least two letters."; renderMenu(); return; }
+  S.findBusy=true; S.findErr=null; S.findRes=null; renderMenu();
+  getJSON("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=6&language=en&format=json",15000).then(function(j){
+    S.findBusy=false; S.findRes=j.results||[]; if(!S.findRes.length) S.findErr="No matches. Try a nearby town."; renderMenu();
+  }).catch(function(e){ S.findBusy=false; S.findErr="Search failed ("+e.message+")."; renderMenu(); });
+}
+function gotoPlace(lat,lon,name){
+  menuOpen=null; renderMenu(); updateButtons();
+  map.setView([lat,lon],11);
+  setPoint(lat,lon,name,false);
+}
+function useGps(){
+  if(!navigator.geolocation){ S.findErr="Location isn't available in this browser."; renderMenu(); return; }
+  navigator.geolocation.getCurrentPosition(function(p){
+    gotoPlace(p.coords.latitude,p.coords.longitude,"My location");
+  },function(){ S.findErr="Couldn't get your location. Check that location is allowed for this site."; renderMenu(); },{timeout:12000});
+}
+$("#menu").addEventListener("click",function(e){
+  if(e.target.id==="menuDone"){closeMenu();return;}
+  if(e.target.id==="qgo"){doSearch();return;}
+  var f=e.target.closest&&e.target.closest("[data-f]");
+  if(f){
+    if(f.dataset.f==="gps") useGps();
+    else { var r=S.findRes[+f.dataset.f]; if(r) gotoPlace(r.latitude,r.longitude,r.name+(r.admin1?", "+r.admin1:"")); }
+    return;
+  }
+  var b=e.target.closest&&e.target.closest(".opt"); if(!b) return;
+  setOpt(b.dataset.k,b.dataset.v);
 });
+$("#menu").addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="q"){e.preventDefault();doSearch();} });
+$("#menu").addEventListener("input",function(e){ if(e.target.id==="q") S.findQ=e.target.value; });
+
+/* ---------- campsites (OpenStreetMap via Overpass) ---------- */
+function hav(a,b,c,d){ // miles between two points
+  var R=3958.8, r=Math.PI/180, dl=(c-a)*r, dn=(d-b)*r;
+  var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)*Math.sin(dn/2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+var loadCamps=debounce(function(){
+  if(!S.layers.camps) return;
+  if(map.getZoom()<9){ S.campMsg="Zoom in to load campsites."; if(S.tab==="camp") render(); return; }
+  var b=map.getBounds();
+  var q='[out:json][timeout:20];nwr["tourism"="camp_site"]('+b.getSouth().toFixed(4)+','+b.getWest().toFixed(4)+','+b.getNorth().toFixed(4)+','+b.getEast().toFixed(4)+');out center tags 100;';
+  S.campMsg="Loading campsites\u2026"; if(S.tab==="camp") render();
+  overpass(q).then(function(j){
+    S.camps=(j.elements||[]).map(function(el){
+      var la=el.lat!=null?el.lat:(el.center&&el.center.lat), lo=el.lon!=null?el.lon:(el.center&&el.center.lon);
+      return {id:el.type+el.id,lat:la,lon:lo,tags:el.tags||{}};
+    }).filter(function(c){return c.lat!=null&&c.lon!=null;});
+    S.campMsg=S.camps.length?"":"No mapped campsites in this view. Try zooming out a little.";
+    OV.camps.clearLayers();
+    S.camps.forEach(function(c,i){
+      var m=L.circleMarker([c.lat,c.lon],{radius:10,color:"#06121f",weight:1.5,fillColor:"#c58cff",fillOpacity:1});
+      m.bindTooltip(c.tags.name||"Campsite");
+      m.on("click",function(ev){L.DomEvent.stopPropagation(ev);S.selCamp=c.id;setTab("camp");});
+      m.addTo(OV.camps);
+    });
+    render();
+  }).catch(function(e){ S.campMsg="Couldn't load campsites ("+e.message+")."; render(); });
+},800);
 
 var toastEl=null,toastT=null;
 function toast(t){
-  if(!toastEl){toastEl=document.createElement("div");toastEl.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 56px);z-index:2000;background:#000c;color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;max-width:86vw";document.body.appendChild(toastEl);}
+  if(!toastEl){toastEl=document.createElement("div");toastEl.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 66px);z-index:2000;background:#000d;color:#fff;padding:9px 13px;border-radius:9px;font-size:14px;max-width:86vw;text-align:center";document.body.appendChild(toastEl);}
   toastEl.textContent=t; toastEl.style.display="block";
   clearTimeout(toastT); toastT=setTimeout(function(){toastEl.style.display="none";},3500);
 }
@@ -199,36 +346,63 @@ function setTab(t){
   render();
 }
 map.on("click",function(e){
+  if(menuOpen){ closeMenu(); return; }
   if(S.mode==="shed") delineate(e.latlng.lat,e.latlng.lng);
+  else if(S.mode==="prop") queryLand(e.latlng.lat,e.latlng.lng);
   else setPoint(e.latlng.lat,e.latlng.lng,"Dropped pin",false);
 });
 
 function modeBar(){
-  return '<div class="seg"><button data-m="point" class="'+(S.mode==="point"?"on":"")+'">Tap = weather</button>'+
-         '<button data-m="shed" class="'+(S.mode==="shed"?"on":"")+'">Tap = watershed</button></div>';
+  function bt(m,l){return '<button data-m="'+m+'" class="'+(S.mode===m?"on":"")+'">'+l+'</button>';}
+  return '<div class="seg">'+bt("point","Tap: weather")+bt("shed","Tap: watershed")+bt("prop","Tap: property")+'</div>';
 }
 function bindMode(){
   $$("#body [data-m]").forEach(function(b){b.addEventListener("click",function(){
     S.mode=b.dataset.m; render();
-    toast(S.mode==="shed"?"Tap a creek or river on the map to outline everything upstream.":"Tap anywhere to get weather there.");
+    toast(S.mode==="shed"?"Tap a creek or river to outline everything upstream.":S.mode==="prop"?"Tap the map to see who owns that land.":"Tap anywhere to get weather there.");
   });});
 }
 
 /* ---------- weather (Open-Meteo) ---------- */
+function savePt(){ try{ localStorage.setItem("cw_pt",JSON.stringify({lat:S.pt.lat,lon:S.pt.lon,name:S.pt.name})); }catch(e){} }
+function nwsPoint(lat,lon){ // US place name and state for any point
+  return getJSON("https://api.weather.gov/points/"+lat.toFixed(4)+","+lon.toFixed(4),15000).then(function(j){
+    var rl=j.properties&&j.properties.relativeLocation&&j.properties.relativeLocation.properties;
+    return rl?{city:rl.city,state:rl.state}:null;
+  });
+}
 function setPoint(lat,lon,name,pan){
-  S.pt={lat:lat,lon:lon,name:name};
+  S.pt={lat:lat,lon:lon,name:name}; S.aq=null;
   ptMarker.setLatLng([lat,lon]);
   if(pan) map.setView([lat,lon],Math.max(map.getZoom(),10));
-  loadWeather(); loadAlertsPoint();
+  savePt(); loadWeather(); loadAlertsPoint(); loadAir();
+  var mine=S.pt;
+  nwsPoint(lat,lon).then(function(info){
+    if(!info||S.pt!==mine) return;
+    if(/^(Dropped pin|My location)$/.test(S.pt.name)) S.pt.name=info.city+", "+info.state;
+    if(info.state&&info.state!==S.state){ S.state=info.state; try{localStorage.setItem("cw_state",S.state);}catch(e){} if(S.layers.alerts) loadAlertsState(); }
+    savePt(); render();
+  }).catch(function(){});
+}
+function loadAir(){
+  var mine=S.pt;
+  getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+S.pt.lat.toFixed(3)+"&longitude="+S.pt.lon.toFixed(3)+"&current=us_aqi,pm2_5&timezone=auto",15000)
+  .then(function(j){ if(S.pt===mine){S.aq=j.current||null; render();} }).catch(function(){});
 }
 var OM="https://api.open-meteo.com/v1/forecast?";
 var OM_COMMON="&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto";
 function loadWeather(){
   S.wx=null; S.wxErr=null; render();
   var url=OM+"latitude="+S.pt.lat.toFixed(4)+"&longitude="+S.pt.lon.toFixed(4)+
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m"+
-    "&hourly=precipitation,temperature_2m,wind_speed_10m,wind_direction_10m&past_days=2&forecast_days=3"+OM_COMMON;
-  getJSON(url).then(function(j){S.wx=j;render();}).catch(function(e){S.wxErr=e.message;render();});
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl"+
+    "&hourly=precipitation,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation_probability,uv_index"+
+    "&daily=sunrise,sunset,daylight_duration,uv_index_max&past_days=2&forecast_days=3"+OM_COMMON;
+  var mine=S.pt;
+  getJSON(url).then(function(j){S.wx=j;S.wxOffline=null;try{localStorage.setItem("cw_wx",JSON.stringify({t:Date.now(),j:j,n:S.pt.name}));}catch(e){} render();})
+  .catch(function(e){
+    var c=null; try{c=JSON.parse(localStorage.getItem("cw_wx")||"null");}catch(x){}
+    if(c&&c.j&&S.pt===mine){ S.wx=c.j; S.wxOffline=c.t; render(); } else { S.wxErr=e.message; render(); }
+  });
 }
 function nowIndex(j){
   var ct=j.current&&j.current.time, T=j.hourly.time, i=-1;
@@ -275,9 +449,7 @@ function loadAlertsState(){
     S.alertsState.forEach(function(f){
       if(!f.geometry) return;
       var ev=f.properties.event, c=alertColor(ev);
-      var g=L.geoJSON(f.geometry,{style:{color:c,weight:2,fillColor:c,fillOpacity:.12}});
-      g.bindPopup("<b>"+esc(ev)+"</b><br>"+esc(f.properties.headline||""));
-      g.addTo(OV.alerts);
+      L.geoJSON(f.geometry,{interactive:false,style:{color:c,weight:2,fillColor:c,fillOpacity:.12}}).addTo(OV.alerts);
     });
     render();
   }).catch(function(e){S.alertsErr=e.message;render();});
@@ -309,39 +481,66 @@ function drawGauges(){
   OV.gauges.clearLayers();
   Object.keys(S.gauges).forEach(function(id){
     var g=S.gauges[id];
-    var m=L.circleMarker([g.lat,g.lon],{radius:7,color:"#06121f",weight:1.5,fillColor:"#5ad19a",fillOpacity:1});
+    var m=L.circleMarker([g.lat,g.lon],{radius:9,color:"#06121f",weight:1.5,fillColor:"#5ad19a",fillOpacity:1});
     m.bindTooltip(g.name+(g.h?" \u2022 "+f2(g.h.v)+" ft":"")+(g.q?" \u2022 "+Math.round(g.q.v)+" cfs":""));
     m.on("click",function(ev){L.DomEvent.stopPropagation(ev);selectGauge(id);});
     m.addTo(OV.gauges);
   });
 }
+var RANGES=[["1d","1D","P1D","iv","1 day"],["3d","3D","P3D","iv","3 days"],["7d","7D","P7D","iv","7 days"],["30d","1M","P30D","iv","1 month"],["1y","1Y","P365D","dv","1 year"]];
+function rangeInfo(){return RANGES.filter(function(r){return r[0]===S.gaugeRange;})[0]||RANGES[1];}
 function selectGauge(id){
-  S.selGauge=id; S.gaugeHist=null; setTab("water");
-  getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060,00065&period=P3D",30000).then(function(j){
+  S.selGauge=id; setTab("water"); loadHist();
+}
+function loadHist(){
+  var id=S.selGauge, ri=rangeInfo(), tok=++histReq; S.gaugeHist=null; render();
+  var url="https://waterservices.usgs.gov/nwis/"+ri[3]+"/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00060,00065&period="+ri[2]+(ri[3]==="dv"?"&statCd=00003":"");
+  getJSON(url,45000).then(function(j){
+    if(tok!==histReq) return;
     var out={};
     ((j.value&&j.value.timeSeries)||[]).forEach(function(t){
       var code=t.variable.variableCode[0].value;
       var vals=((t.values[0]&&t.values[0].value)||[]).map(function(x){return {t:x.dateTime,v:parseFloat(x.value)};}).filter(function(x){return isFinite(x.v)&&x.v>-999;});
-      out[code]=vals;
+      if(!out[code]||vals.length>out[code].length) out[code]=vals;
     });
     S.gaugeHist=out; render();
-  }).catch(function(e){S.gaugeHist={err:e.message};render();});
+  }).catch(function(e){ if(tok!==histReq) return; S.gaugeHist={err:e.message}; render(); });
+}
+var histReq=0;
+function thin(vals,n){ // average into at most n buckets so long ranges draw quickly
+  if(vals.length<=n) return vals;
+  var out=[], size=vals.length/n;
+  for(var i=0;i<n;i++){
+    var from=Math.floor(i*size), to=Math.floor((i+1)*size), s=0, c=0;
+    for(var k=from;k<to&&k<vals.length;k++){s+=vals[k].v;c++;}
+    if(c) out.push({t:vals[from].t,v:s/c});
+  }
+  return out;
+}
+function dlabel(t,long){
+  var d=new Date(t); if(isNaN(d)) return "";
+  var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+  return long?(m+" "+d.getDate()+", "+d.getFullYear()):(m+" "+d.getDate());
 }
 function spark(vals,label,unit){
   if(!vals||vals.length<2) return "";
-  var W=340,H=80,pad=6, mn=Infinity,mx=-Infinity;
-  vals.forEach(function(p){mn=Math.min(mn,p.v);mx=Math.max(mx,p.v);});
+  var ri=rangeInfo(), raw=vals; vals=thin(vals,240);
+  var W=340,H=90,pad=6, mn=Infinity,mx=-Infinity;
+  raw.forEach(function(p){mn=Math.min(mn,p.v);mx=Math.max(mx,p.v);});
   if(mx===mn){mx+=1;mn-=1;}
   var t0=new Date(vals[0].t).getTime(), t1=new Date(vals[vals.length-1].t).getTime(), dt=Math.max(1,t1-t0);
   var pts=vals.map(function(p){
     var x=pad+((new Date(p.t).getTime()-t0)/dt)*(W-pad*2), y=pad+(1-(p.v-mn)/(mx-mn))*(H-pad*2);
     return f1(x)+","+f1(y);
   }).join(" ");
-  var last=vals[vals.length-1].v, first=vals[0].v;
-  return '<h4>'+esc(label)+' \u2014 3 days ('+(last>=first?"up ":"down ")+f2(Math.abs(last-first))+' '+unit+')</h4>'+
+  var last=raw[raw.length-1].v, first=raw[0].v;
+  return '<h4>'+esc(label)+' \u2014 '+ri[4]+' ('+(last>=first?"up ":"down ")+f2(Math.abs(last-first))+' '+unit+')</h4>'+
     '<svg viewBox="0 0 '+W+' '+(H+12)+'" width="100%"><polyline points="'+pts+'" fill="none" stroke="#4da3ff" stroke-width="2"/>'+
-    '<text x="'+pad+'" y="'+(H+10)+'">3 days ago</text><text x="'+(W-pad)+'" y="'+(H+10)+'" text-anchor="end">now</text>'+
-    '<text x="'+(W-pad)+'" y="10" text-anchor="end">max '+f2(mx)+' / min '+f2(mn)+' '+unit+'</text></svg>';
+    '<text x="'+pad+'" y="'+(H+10)+'">'+dlabel(raw[0].t,S.gaugeRange==="1y")+'</text><text x="'+(W-pad)+'" y="'+(H+10)+'" text-anchor="end">'+(S.gaugeRange==="1d"||S.gaugeRange==="3d"?"now":dlabel(raw[raw.length-1].t,S.gaugeRange==="1y"))+'</text>'+
+    '<text x="'+(W-pad)+'" y="10" text-anchor="end">high '+f2(mx)+' / low '+f2(mn)+' '+unit+'</text></svg>';
+}
+function rangeBar(){
+  return '<div class="seg" style="margin-top:8px">'+RANGES.map(function(r){return '<button data-r="'+r[0]+'" class="'+(S.gaugeRange===r[0]?"on":"")+'">'+r[1]+'</button>';}).join("")+'</div>';
 }
 
 /* ---------- watershed (USGS StreamStats) ---------- */
@@ -395,23 +594,86 @@ function findShed(obj){ // StreamStats nests the outline differently by endpoint
   var pick=gw.length?gw[0]:found.sort(function(a,b){return areaSqMi(b.geom)-areaSqMi(a.geom);})[0];
   return pick.geom;
 }
+/* snap a tap to the nearest stream (OpenStreetMap waterways via Overpass), so you don't have to tap exactly on the line */
+var OVERPASS=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data="];
+function overpass(q){
+  var i=0;
+  function next(){
+    return getJSON(OVERPASS[i]+encodeURIComponent(q),20000).catch(function(e){
+      i++; if(i<OVERPASS.length) return next(); throw e;
+    });
+  }
+  return next();
+}
+function findWater(lat,lon,r){
+  var q='[out:json][timeout:15];way(around:'+r+','+lat.toFixed(6)+','+lon.toFixed(6)+')["waterway"~"^(river|stream|canal)$"];out geom;';
+  return overpass(q).then(function(j){return snapToLines(lat,lon,(j.elements||[]).filter(function(w){return w.geometry&&w.geometry.length>1;}));});
+}
+function snapToLines(lat,lon,ways){
+  var kx=Math.cos(lat*Math.PI/180), best=null;
+  ways.forEach(function(w){
+    var g=w.geometry;
+    for(var i=0;i<g.length-1;i++){
+      var ax=(g[i].lon-lon)*kx, ay=g[i].lat-lat, bx=(g[i+1].lon-lon)*kx, by=g[i+1].lat-lat;
+      var dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy, t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0;
+      var px=ax+t*dx, py=ay+t*dy, d=px*px+py*py;
+      if(!best||d<best.d) best={d:d,lat:lat+py,lon:lon+px/kx,way:w};
+    }
+  });
+  if(best) best.m=Math.sqrt(best.d)*111320;
+  return best;
+}
+function snapToWater(lat,lon){
+  var mpp=156543.03*Math.cos(lat*Math.PI/180)/Math.pow(2,map.getZoom());
+  var r1=Math.max(60,Math.min(400,Math.round(mpp*30)));
+  return findWater(lat,lon,r1).then(function(res){return res||findWater(lat,lon,Math.min(900,r1*3));});
+}
+var shedReq=0, shedTick=null;
+function stopTick(){ if(shedTick){clearInterval(shedTick);shedTick=null;} }
+function startTick(){
+  stopTick(); var t0=Date.now();
+  shedTick=setInterval(function(){var el=$("#shedt"); if(el) el.textContent=Math.round((Date.now()-t0)/1000)+"s";},1000);
+}
 function delineate(lat,lon){
-  if(S.shedBusy) return;
-  if(!/^[A-Za-z]{2}$/.test(S.state)){toast("Set a two-letter state code (like OH) in the Rain tab.");return;}
-  S.shedBusy=true; S.shedErr=null; S.shed=null; S.shedRain=null; shedLayer.clearLayers();
-  L.circleMarker([lat,lon],{radius:6,color:"#fff",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(shedLayer);
-  setTab("rain");
-  var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
-    "&xlocation="+lon.toFixed(6)+"&ylocation="+lat.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
-  getJSON(url,90000).then(function(j){
-    var g=findShed(j);
-    if(!g) throw new Error("no outline returned \u2014 try tapping directly on the stream line");
-    S.shed={geom:g,area:areaSqMi(g),lat:lat,lon:lon};
-    L.geoJSON(g,{style:{color:"#ffb454",weight:2.5,fillColor:"#ffb454",fillOpacity:.14}}).addTo(shedLayer);
-    map.fitBounds(L.geoJSON(g).getBounds(),{padding:[30,30]});
-    S.shedBusy=false; render();
-    return watershedRain(g);
-  }).catch(function(e){S.shedBusy=false;S.shedErr=e.message;render();});
+  var id=++shedReq;                       // a new tap replaces any lookup still in progress
+  S.lastTap={lat:lat,lon:lon};
+  S.shedErr=null; S.shed=null; S.shedRain=null; shedLayer.clearLayers(); stopTick();
+  S.shedStep="Finding the nearest stream\u2026";
+  L.circleMarker([lat,lon],{interactive:false,radius:5,color:"#fff",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(shedLayer);
+  setTab("rain"); startTick();
+  if(!/^[A-Za-z]{2}$/.test(S.state)){S.shedStep=null;S.shedErr="Set a two-letter state code (like OH) above";stopTick();render();return;}
+  var tapLL=[lat,lon];
+  nwsPoint(lat,lon).then(function(info){ if(info&&info.state&&id===shedReq) S.state=info.state; }).catch(function(){});
+  snapToWater(lat,lon).catch(function(){return "skip";}).then(function(sn){
+    if(id!==shedReq) return;
+    var xl=lon, yl=lat, label="your tap";
+    if(sn==="skip"){ toast("Couldn't reach the stream map, using exactly where you tapped."); }
+    else if(!sn){ S.shedStep=null; S.shedErr="No stream found near where you tapped. Zoom in and tap closer to the creek"; stopTick(); render(); return; }
+    else {
+      xl=sn.lon; yl=sn.lat;
+      var nm=(sn.way.tags&&sn.way.tags.name)||"the stream";
+      label=nm;
+      L.polyline(sn.way.geometry.map(function(g){return [g.lat,g.lon];}),{interactive:false,color:"#4da3ff",weight:4,opacity:.9}).addTo(shedLayer);
+      L.circleMarker([yl,xl],{interactive:false,radius:6,color:"#06121f",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(shedLayer);
+    }
+    S.shedStep="Outlining everything upstream of "+label+". This can take up to a minute";
+    render();
+    var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
+      "&xlocation="+xl.toFixed(6)+"&ylocation="+yl.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
+    return getJSON(url,120000).then(function(j){
+      if(id!==shedReq) return;
+      var g=findShed(j);
+      if(!g) throw new Error("USGS didn't return an outline for that spot");
+      S.shed={geom:g,area:areaSqMi(g),lat:yl,lon:xl,name:label};
+      L.geoJSON(g,{interactive:false,style:{color:"#ffb454",weight:2.5,fillColor:"#ffb454",fillOpacity:.14}}).addTo(shedLayer);
+      map.fitBounds(L.geoJSON(g).getBounds(),{padding:[30,30]});
+      S.shedStep=null; stopTick(); render();
+      return watershedRain(g);
+    });
+  }).catch(function(e){
+    if(id!==shedReq) return;
+    S.shedStep=null; stopTick(); S.shedErr=(e&&e.name==="AbortError")?"USGS took too long to answer":(e&&e.message)||"unknown error"; render();
+  });
 }
 function watershedRain(g){
   // sample a grid of points inside the outline and average Open-Meteo rainfall over them
@@ -438,17 +700,20 @@ function render(){
   if(S.tab==="now") h=viewNow();
   else if(S.tab==="rain") h=viewRain();
   else if(S.tab==="water") h=viewWater();
+  else if(S.tab==="land") h=viewLand();
+  else if(S.tab==="camp") h=viewCamp();
   else h=viewAlerts();
   var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode();
+  var rt=$("#retry"); if(rt) rt.onclick=function(){delineate(S.lastTap.lat,S.lastTap.lon);};
   var st=$("#st"); if(st) st.addEventListener("change",function(){
     S.state=st.value.trim().toUpperCase().slice(0,2); st.value=S.state;
     try{localStorage.setItem("cw_state",S.state);}catch(e){}
-    if($('#top .chip[data-l="alerts"]').classList.contains("on")) loadAlertsState();
+    if(S.layers.alerts) loadAlertsState();
   });
 }
 function ptLabel(){return esc(S.pt.name)+' <span class="dim small">'+S.pt.lat.toFixed(3)+', '+S.pt.lon.toFixed(3)+'</span>';}
 function viewNow(){
-  var h=modeBar()+'<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>';
+  var h=modeBar()+'<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>'+(S.wxOffline?'<div class="msg">No signal. Showing the forecast saved '+new Date(S.wxOffline).toLocaleString()+'.</div>':'');
   if(S.wxErr) return h+'<div class="msg err">Couldn\'t load weather ('+esc(S.wxErr)+'). Tap the map to try again.</div>';
   if(!S.wx) return h+'<div class="msg">Loading weather\u2026</div>';
   var c=S.wx.current, i=nowIndex(S.wx), H=S.wx.hourly;
@@ -464,7 +729,109 @@ function viewNow(){
     '<div class="card"><b>Past 48h</b><div class="mid">'+f2(r.p48)+' in</div></div>'+
     '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>';
   h+='<h4>Wind next 24h (mph)</h4>'+windStrip(H,i);
+  h+=pressureHtml(H,i,c)+sunMoonHtml();
   h+='<p class="dim small">Weather: Open-Meteo model data, not a station reading. Humidity '+Math.round(c.relative_humidity_2m)+'%.</p>';
+  return h;
+}
+function fmtClock(t){ // "2026-12-23T07:52" -> "7:52 AM"
+  if(!t) return "\u2013"; var h=+t.slice(11,13), m=t.slice(14,16), ap=h>=12?"PM":"AM"; h=h%12; if(h===0) h=12; return h+":"+m+" "+ap;
+}
+function fmtHr(t){ var h=+t.slice(11,13), ap=h>=12?"PM":"AM"; h=h%12; if(h===0) h=12; return h+" "+ap; }
+function dow(t){ return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(Date.UTC(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10))).getUTCDay()]; }
+function lineChart(vals,i,unit,dec){
+  var from=Math.max(0,i-48), to=Math.min(vals.length-1,i+48), W=340,H=90,pad=14, mn=Infinity,mx=-Infinity,k;
+  for(k=from;k<=to;k++){ if(vals[k]==null) continue; mn=Math.min(mn,vals[k]); mx=Math.max(mx,vals[k]); }
+  if(!isFinite(mn)) return ""; if(mx-mn<0.02){mx+=0.01;mn-=0.01;}
+  var pts=[]; for(k=from;k<=to;k++){ if(vals[k]==null) continue; pts.push(f1(pad+(k-from)/(to-from)*(W-pad*2))+","+f1(8+(1-(vals[k]-mn)/(mx-mn))*(H-16))); }
+  var nx=pad+(i-from)/(to-from)*(W-pad*2);
+  return '<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%"><polyline points="'+pts.join(" ")+'" fill="none" stroke="#4da3ff" stroke-width="2"/>'+
+    '<line x1="'+f1(nx)+'" y1="4" x2="'+f1(nx)+'" y2="'+H+'" stroke="#fff" stroke-dasharray="3 3"/><text x="'+f1(nx+3)+'" y="12">now</text>'+
+    '<text x="'+pad+'" y="'+(H+11)+'">\u221248h</text><text x="'+(W-pad)+'" y="'+(H+11)+'" text-anchor="end">+48h</text>'+
+    '<text x="'+(W-pad)+'" y="12" text-anchor="end">'+mx.toFixed(dec)+' / '+mn.toFixed(dec)+' '+unit+'</text></svg>';
+}
+function pressureHtml(H,i,c){
+  var P=H.pressure_msl; if(!P||P[i]==null) return "";
+  var cur=c.pressure_msl!=null?c.pressure_msl:P[i], d3=P[i]-P[Math.max(0,i-3)], f6=P[Math.min(P.length-1,i+6)]-P[i];
+  function lab(d){ return d<=-2?"Falling fast":d<=-0.7?"Falling":d<0.7?"Steady":d<2?"Rising":"Rising fast"; }
+  function arrow(d){ return d<=-0.7?"\u2198":d>=0.7?"\u2197":"\u2192"; }
+  var h='<h4>Barometric pressure</h4><div class="row">'+
+    '<div class="card"><b>Now</b><div class="mid">'+(cur*0.02953).toFixed(2)+' inHg</div><div class="dim small">'+Math.round(cur)+' hPa</div></div>'+
+    '<div class="card"><b>Past 3 hours</b><div class="mid">'+arrow(d3)+' '+lab(d3)+'</div><div class="dim small">'+(d3>=0?"+":"")+(d3*0.02953).toFixed(2)+' inHg</div></div>'+
+    '<div class="card"><b>Next 6 hours</b><div class="mid">'+arrow(f6/2)+' '+lab(f6/2)+'</div><div class="dim small">'+(f6>=0?"+":"")+(f6*0.02953).toFixed(2)+' inHg</div></div></div>'+
+    lineChart(P.map(function(v){return v==null?null:v*0.02953;}),i,"inHg",2)+
+    '<div class="dim small">Many anglers watch for pressure falling ahead of a front. It\'s a rule of thumb, not a guarantee.</div>';
+  return h;
+}
+function moonInfo(now){
+  var syn=29.530588853, ref=Date.UTC(2000,0,6,18,14), days=(now-ref)/86400000, age=((days%syn)+syn)%syn, frac=age/syn;
+  var illum=(1-Math.cos(2*Math.PI*frac))/2, idx=Math.floor(((frac*8)+0.5))%8;
+  var names=["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"];
+  var glyph=["\uD83C\uDF11","\uD83C\uDF12","\uD83C\uDF13","\uD83C\uDF14","\uD83C\uDF15","\uD83C\uDF16","\uD83C\uDF17","\uD83C\uDF18"];
+  var toFull=((14.765-age)%syn+syn)%syn, toNew=((syn-age)%syn+syn)%syn;
+  function dstr(d){return new Date(now+d*86400000).toLocaleDateString(undefined,{month:"short",day:"numeric"});}
+  return {name:names[idx],glyph:glyph[idx],illum:Math.round(illum*100),full:dstr(toFull),nw:dstr(toNew)};
+}
+function sunMoonHtml(){
+  var d=S.wx.daily, today=S.wx.current.time.slice(0,10), di=d?d.time.indexOf(today):-1, h='<h4>Sun and moon</h4><div class="row">';
+  if(di>=0){
+    var sr=d.sunrise[di], ss=d.sunset[di], dl=d.daylight_duration[di];
+    h+='<div class="card"><b>Sunrise</b><div class="mid">'+fmtClock(sr)+'</div><div class="dim small">First light about 30 min earlier</div></div>'+
+       '<div class="card"><b>Sunset</b><div class="mid">'+fmtClock(ss)+'</div><div class="dim small">Last light about 30 min later</div></div>'+
+       '<div class="card"><b>Daylight</b><div class="mid">'+Math.floor(dl/3600)+'h '+Math.round((dl%3600)/60)+'m</div></div>';
+  }
+  var m=moonInfo(Date.now());
+  h+='<div class="card"><b>Moon</b><div class="mid">'+m.glyph+' '+esc(m.name)+'</div><div class="dim small">'+m.illum+'% lit \u2022 Full '+m.full+' \u2022 New '+m.nw+'</div></div></div>';
+  return h;
+}
+function aqiLabel(a){ return a<=50?"Good":a<=100?"Moderate":a<=150?"Unhealthy for sensitive groups":a<=200?"Unhealthy":a<=300?"Very unhealthy":"Hazardous"; }
+function viewCamp(){
+  var h='<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>';
+  if(S.wxErr) return h+'<div class="msg err">Couldn\'t load weather ('+esc(S.wxErr)+').</div>';
+  if(!S.wx) return h+'<div class="msg">Loading weather\u2026</div>';
+  var H=S.wx.hourly, T=H.time, i=nowIndex(S.wx), cur=S.wx.current.time, today=cur.slice(0,10), hr=+cur.slice(11,13);
+  var nd=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))+86400000).toISOString().slice(0,10);
+  var t0,t1,title;
+  if(hr<7){ t0=T[i]; t1=today+"T07:00"; title="Rest of tonight"; }
+  else { t0=today+"T18:00"; t1=nd+"T07:00"; if(T[i]>t0) t0=T[i]; title="Tonight (6 PM to 7 AM)"; }
+  var lo=Infinity,fl=Infinity,wmax=0,gmax=0,pp=0,pr=0,k;
+  for(k=0;k<T.length;k++){
+    if(T[k]<t0||T[k]>t1) continue;
+    lo=Math.min(lo,H.temperature_2m[k]); fl=Math.min(fl,H.apparent_temperature[k]);
+    wmax=Math.max(wmax,H.wind_speed_10m[k]); gmax=Math.max(gmax,H.wind_gusts_10m[k]);
+    pp=Math.max(pp,H.precipitation_probability[k]||0); pr+=(H.precipitation[k]||0);
+  }
+  if(isFinite(lo)){
+    var frost=lo<=32?"Freezing":lo<=36?"Frost possible in low spots":"No frost expected";
+    h+='<h4>'+title+'</h4><div class="row">'+
+      '<div class="card"><b>Low</b><div class="big">'+Math.round(lo)+'\u00B0F</div><div class="dim small">Feels like '+Math.round(fl)+'\u00B0 \u2022 '+frost+'</div></div>'+
+      '<div class="card"><b>Wind</b><div class="mid">'+Math.round(wmax)+' mph</div><div class="dim small">Gusts to '+Math.round(gmax)+'</div></div>'+
+      '<div class="card"><b>Rain</b><div class="mid">'+Math.round(pp)+'%</div><div class="dim small">Chance \u2022 '+f2(pr)+' in expected</div></div></div>';
+  }
+  var di=S.wx.daily?S.wx.daily.time.indexOf(today):-1;
+  h+='<h4>Air and sun</h4><div class="row">';
+  if(S.aq&&S.aq.us_aqi!=null) h+='<div class="card"><b>Air quality</b><div class="mid">'+Math.round(S.aq.us_aqi)+'</div><div class="dim small">'+aqiLabel(S.aq.us_aqi)+'</div></div>';
+  else h+='<div class="card"><b>Air quality</b><div class="dim small">Not available here</div></div>';
+  if(di>=0&&S.wx.daily.uv_index_max[di]!=null) h+='<div class="card"><b>UV today</b><div class="mid">'+f1(S.wx.daily.uv_index_max[di])+'</div><div class="dim small">Peak index</div></div>';
+  h+='</div><h4>Next 48 hours</h4>';
+  var rows='';
+  for(k=i;k<=Math.min(T.length-1,i+48);k+=6){
+    rows+='<div class="kv"><span>'+dow(T[k])+' '+fmtHr(T[k])+'</span><span>'+Math.round(H.temperature_2m[k])+'\u00B0 (feels '+Math.round(H.apparent_temperature[k])+'\u00B0) \u2022 '+Math.round(H.wind_speed_10m[k])+'/'+Math.round(H.wind_gusts_10m[k])+' mph \u2022 '+Math.round(H.precipitation_probability[k]||0)+'% rain</span></div>';
+  }
+  h+=rows+'<div class="dim small" style="margin-top:6px">Times are local to this spot. Wind shown as sustained/gust.</div>';
+  h+='<h4>Campsites in the map view</h4>';
+  if(!S.layers.camps) h+='<div class="msg">Turn on Campsites in the Map menu, then zoom in to see mapped campgrounds here.</div>';
+  else {
+    if(S.campMsg) h+='<div class="msg">'+esc(S.campMsg)+'</div>';
+    var list=S.camps.map(function(c){return {c:c,d:hav(S.pt.lat,S.pt.lon,c.lat,c.lon)};}).sort(function(a,b){return a.d-b.d;}).slice(0,20);
+    list.forEach(function(x){
+      var t=x.c.tags, bits=[];
+      if(t.fee) bits.push("Fee: "+t.fee); if(t.tents) bits.push("Tents: "+t.tents); if(t.caravans) bits.push("RVs: "+t.caravans); if(t.backcountry) bits.push("Backcountry: "+t.backcountry);
+      if(t.operator) bits.push(t.operator);
+      var web=t.website&&/^https?:\/\//i.test(t.website)?' <a href="'+esc(t.website)+'" target="_blank" rel="noopener">Website</a>':'';
+      h+='<div class="alert" style="border-left-color:#c58cff"><b>'+esc(t.name||"Campsite")+'</b><div class="dim small">'+f1(x.d)+' mi from your pin'+(bits.length?' \u2022 '+esc(bits.join(" \u2022 ")):'')+web+'</div></div>';
+    });
+    if(S.camps.length) h+='<div class="dim small">Map data from OpenStreetMap volunteers. Confirm that a site is open and whether it needs a reservation before you go.</div>';
+  }
   return h;
 }
 function windStrip(H,i){
@@ -479,11 +846,11 @@ function windStrip(H,i){
 }
 function viewRain(){
   var h=modeBar();
-  h+='<div class="small dim" style="margin-bottom:8px">Watershed state code for the lookup: <input id="st" class="st" maxlength="2" value="'+esc(S.state)+'"> (StreamStats and alerts use this)</div>';
-  if(S.shedBusy) h+='<div class="msg">Outlining the watershed upstream of your tap\u2026 this can take 10\u201330 seconds.</div>';
-  if(S.shedErr) h+='<div class="msg err">Watershed lookup failed: '+esc(S.shedErr)+'.</div>';
+  h+='<div class="small dim" style="margin-bottom:8px">State for lookups (set automatically from where you tap): <input id="st" class="st" maxlength="2" value="'+esc(S.state)+'"></div>';
+  if(S.shedStep) h+='<div class="msg">'+esc(S.shedStep)+' <span id="shedt"></span></div>';
+  if(S.shedErr) h+='<div class="msg err">Watershed lookup failed: '+esc(S.shedErr)+'.</div>'+(S.lastTap?'<p><button class="btn" id="retry">Try again</button></p>':'');
   if(S.shed){
-    h+='<h4>Watershed upstream of your tap</h4><div class="row"><div class="card"><b>Area</b><div class="mid">'+f1(S.shed.area)+' mi\u00B2</div></div>';
+    h+='<h4>Watershed upstream of '+esc(S.shed.name||"your tap")+'</h4><div class="row"><div class="card"><b>Area</b><div class="mid">'+f1(S.shed.area)+' mi\u00B2</div></div>';
     if(S.shedRain&&S.shedRain.avg){
       var r=rainTotals(S.shedRain.avg,S.shedRain.idx);
       h+='<div class="card"><b>Avg rain, past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
@@ -493,7 +860,7 @@ function viewRain(){
          '<h4>Hourly rain over the watershed</h4>'+barChart(S.shedRain.avg,S.shedRain.idx,"in","#4da3ff","#7fbf9a");
     } else if(S.shedRain&&S.shedRain.err){ h+='</div><div class="msg err">Rain lookup failed ('+esc(S.shedRain.err)+').</div>'; }
     else h+='</div><div class="msg" style="margin-top:8px">Loading rainfall over the watershed\u2026</div>';
-  } else if(!S.shedBusy){
+  } else if(!S.shedStep && !S.shedErr){
     h+='<div class="msg">Switch to <b>Tap = watershed</b>, then tap a creek or river on the map. You\'ll get the outline of everything draining to that point, its area, and the rain that fell on it.</div>';
   }
   if(S.wx){ var i=nowIndex(S.wx); h+='<h4>Hourly rain at your weather point</h4>'+barChart(S.wx.hourly.precipitation,i,"in","#4da3ff","#7fbf9a"); }
@@ -506,9 +873,13 @@ function viewWater(){
     var g=S.gauges[S.selGauge];
     h+='<div class="row"><div class="card" style="flex-basis:100%"><b>USGS '+esc(g.id)+'</b><div class="mid">'+esc(g.name)+'</div><div class="dim small">'+
        (g.h?f2(g.h.v)+' ft stage':'')+(g.h&&g.q?' \u2022 ':'')+(g.q?Math.round(g.q.v)+' cfs flow':'')+' \u2022 '+ago((g.h||g.q).t)+'</div></div></div>';
-    if(!S.gaugeHist) h+='<div class="msg" style="margin-top:8px">Loading 3-day history\u2026</div>';
+    h+=rangeBar();
+    if(!S.gaugeHist) h+='<div class="msg" style="margin-top:8px">Loading '+rangeInfo()[4]+' of history\u2026</div>';
     else if(S.gaugeHist.err) h+='<div class="msg err" style="margin-top:8px">History failed ('+esc(S.gaugeHist.err)+').</div>';
-    else h+=spark(S.gaugeHist["00065"],"Stage","ft")+spark(S.gaugeHist["00060"],"Flow","cfs");
+    else {
+      var sp=spark(S.gaugeHist["00065"],"Stage","ft")+spark(S.gaugeHist["00060"],"Flow","cfs");
+      h+=sp||'<div class="msg" style="margin-top:8px">No data for this gauge over '+rangeInfo()[4]+'. Try a shorter range.</div>';
+    }
     h+='<p><button class="btn" id="back">Back to gauge list</button></p>';
   } else {
     var ids=Object.keys(S.gauges);
@@ -536,6 +907,7 @@ function gaugeList(ids){
 }
 body.addEventListener("click",function(e){
   var el=e.target.closest&&e.target.closest("[data-g]"); if(el) selectGauge(el.dataset.g);
+  var rg=e.target.closest&&e.target.closest("[data-r]"); if(rg){S.gaugeRange=rg.dataset.r; loadHist();}
 });
 function viewAlerts(){
   var h=modeBar();
@@ -548,14 +920,84 @@ function viewAlerts(){
     h+='<div class="alert" style="border-left-color:'+alertColor(p.event)+'"><b>'+esc(p.event)+'</b><div class="small dim">'+esc(p.areaDesc||"")+'</div>'+
        '<div class="small">'+esc(p.headline||"")+'</div></div>';
   });
-  h+='<p class="dim small">Turn on the Alerts chip to draw warning boxes for '+esc(S.state)+' on the map. Warnings issued by county or zone may not have a drawn box.</p>';
+  h+='<p class="dim small">Open the Weather menu and turn on Warning boxes to draw warnings for '+esc(S.state)+' on the map. Warnings issued by county or zone may not have a drawn box.</p>';
+  return h;
+}
+
+/* ---------- property / public land lookup ---------- */
+var landReq=0;
+function landQuery(svc,layer,lat,lon){
+  var url=svc+"/"+layer+"/query?f=geojson&geometry="+lon.toFixed(6)+","+lat.toFixed(6)+
+    "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326";
+  return getJSON(url,25000).then(function(j){
+    if(j&&j.error) throw new Error(j.error.message||"service error");
+    return (j.features||[])[0]||null;
+  });
+}
+function queryLand(lat,lon){
+  var id=++landReq;
+  S.land={lat:lat,lon:lon,busy:true,parcel:null,pub:null,perr:null,uerr:null};
+  landLayer.clearLayers();
+  L.circleMarker([lat,lon],{interactive:false,radius:5,color:"#fff",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(landLayer);
+  if(!S.layers.parcels){ S.layers.parcels=true; setOn(LAND.parcels,true); updateButtons(); }
+  setTab("land");
+  var pDone=false,uDone=false;
+  function fin(){ if(pDone&&uDone&&id===landReq){S.land.busy=false;render();} }
+  landQuery(PARCEL_SVC,PARCEL_LAYER,lat,lon).then(function(f){
+    if(id!==landReq) return; S.land.parcel=f; pDone=true;
+    if(f&&f.geometry) L.geoJSON(f.geometry,{interactive:false,style:{color:"#ffb454",weight:3,fillColor:"#ffb454",fillOpacity:.15}}).addTo(landLayer);
+    fin(); render();
+  }).catch(function(e){ if(id!==landReq) return; S.land.perr=e.message; pDone=true; fin(); render(); });
+  landQuery(PUB_SVC,PUB_LAYER,lat,lon).then(function(f){
+    if(id!==landReq) return; S.land.pub=f; uDone=true;
+    if(f&&f.geometry) L.geoJSON(f.geometry,{interactive:false,style:{color:"#5ad19a",weight:3,fillColor:"#5ad19a",fillOpacity:.15}}).addTo(landLayer);
+    fin(); render();
+  }).catch(function(e){ if(id!==landReq) return; S.land.uerr=e.message; uDone=true; fin(); render(); });
+}
+var LABELS=[
+  ["Owner",/^(own(er)?[_ ]?(nm|nme|name)\d?|own_name|owner\d?|ownernme\d?|owner_name\d?)$/i],
+  ["Address",/(situs|site.?addr|prop.*addr|^address|street|location)/i],
+  ["Acres",/(acre|calc_?ac|gis_?ac)/i],
+  ["Parcel ID",/(parcel.?id|^pin$|parcelno|parcel_?num|^pid$)/i],
+  ["Type",/(own.*type|ownership|class|land.?use|prop.*type|desig)/i]
+];
+function landRows(f){
+  var pr=f.properties||{}, out=[], used={};
+  LABELS.forEach(function(l){
+    for(var k in pr){ if(l[1].test(k) && pr[k]!==null && String(pr[k]).trim()!=="" && !used[k]){ out.push([l[0],pr[k]]); used[k]=1; break; } }
+  });
+  return {rows:out, all:Object.keys(pr).filter(function(k){return pr[k]!==null&&String(pr[k]).trim()!=="";}).map(function(k){return [k,pr[k]];})};
+}
+function landCard(title,color,f){
+  var d=landRows(f), h='<div class="alert" style="border-left-color:'+color+'"><b>'+esc(title)+'</b>';
+  d.rows.forEach(function(r){h+='<div class="kv"><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span></div>';});
+  if(!d.rows.length) h+='<div class="small dim">No named fields found. See all fields below.</div>';
+  h+='<details><summary>All fields</summary>'+d.all.map(function(r){return '<div class="kv"><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span></div>';}).join("")+'</details></div>';
+  return h;
+}
+function viewLand(){
+  var h=modeBar(), L_=S.land;
+  if(S.state!=="OH") h+='<div class="msg" style="margin-bottom:8px">Property and public-land data covers Ohio only for now. You\'re in '+esc(S.state)+', so lookups here will come back empty.</div>';
+  if(!L_) return h+'<div class="msg">Pick <b>Tap: property</b> above, then tap the map where you\'re fishing. You\'ll see the parcel owner and whether it\'s public land. Property lines show up when you zoom in close.</div>';
+  if(L_.busy) h+='<div class="msg">Looking up that spot\u2026</div>';
+  h+='<h4>Private parcel</h4>';
+  if(L_.perr) h+='<div class="msg err">Parcel lookup failed ('+esc(L_.perr)+').</div>';
+  else if(L_.parcel) h+=landCard("Parcel at your tap","#ffb454",L_.parcel);
+  else if(!L_.busy) h+='<div class="msg">No parcel found here. You may have tapped a road, a river, or a county that isn\'t in the statewide data yet.</div>';
+  h+='<h4>Public land</h4>';
+  if(L_.uerr) h+='<div class="msg err">Public land lookup failed ('+esc(L_.uerr)+').</div>';
+  else if(L_.pub) h+=landCard("State land (ODNR)","#5ad19a",L_.pub);
+  else if(!L_.busy) h+='<div class="msg">Not on state land (ODNR) here.</div>';
+  h+='<p class="dim small">Parcel lines come from county records and can be off by a few yards, and an owner name doesn\'t mean you can fish there. Use it to find out whose land it is, then check signs and ask permission. Ohio data only for now.</p>';
   return h;
 }
 
 /* ---------- boot ---------- */
-map.on("moveend",loadGauges);
+map.on("moveend",loadGauges); map.on("moveend",loadCamps);
 window.addEventListener("resize",function(){map.invalidateSize();});
-render(); loadWeather(); loadAlertsPoint(); loadGauges();
+try{ var sp=JSON.parse(localStorage.getItem("cw_pt")||"null"); if(sp&&isFinite(sp.lat)&&isFinite(sp.lon)){ S.pt={lat:+sp.lat,lon:+sp.lon,name:String(sp.name||"Saved spot")}; ptMarker.setLatLng([S.pt.lat,S.pt.lon]); map.setView([S.pt.lat,S.pt.lon],10); } }catch(e){}
+updateButtons(); render(); loadWeather(); loadAlertsPoint(); loadAir(); loadGauges();
+nwsPoint(S.pt.lat,S.pt.lon).then(function(info){ if(info&&info.state){ S.state=info.state; render(); } }).catch(function(){});
 })();
 </script>
 </body>
