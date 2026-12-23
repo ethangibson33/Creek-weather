@@ -522,23 +522,85 @@ function dlabel(t,long){
   var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
   return long?(m+" "+d.getDate()+", "+d.getFullYear()):(m+" "+d.getDate());
 }
-function spark(vals,label,unit){
+var CH={}, chN=0;
+function niceTicks(mn,mx,n){
+  var span=mx-mn, raw=span/n, mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)), r=raw/mag;
+  var step=(r<1.5?1:r<3?2:r<7?5:10)*mag, t=[], v=Math.ceil(mn/step)*step;
+  for(;v<=mx+1e-9;v+=step) t.push(+v.toFixed(8));
+  return {ticks:t,step:step};
+}
+function fmtVal(v,step){ var d=step>=1?0:step>=0.1?1:2; return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function stamp(t,withTime){
+  var d=new Date(t); if(isNaN(d)) return "";
+  var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+  var s=m+" "+d.getDate()+", "+d.getFullYear();
+  if(withTime){ var h=d.getHours(), ap=h>=12?"PM":"AM"; h=h%12||1; s+=" "+h+":"+("0"+d.getMinutes()).slice(-2)+" "+ap; }
+  return s;
+}
+function xTickLabel(ms,rg){
+  var d=new Date(ms), m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+  if(rg==="1d"){ var h=d.getHours(); return (h%12||12)+(h>=12?"p":"a"); }
+  if(rg==="1y") return m;
+  if(rg==="3d"){ var h2=d.getHours(); return m+" "+d.getDate()+" "+(h2%12||12)+(h2>=12?"p":"a"); }
+  return m+" "+d.getDate();
+}
+function spark(vals,label,unit,axisName){
   if(!vals||vals.length<2) return "";
-  var ri=rangeInfo(), raw=vals; vals=thin(vals,240);
-  var W=340,H=90,pad=6, mn=Infinity,mx=-Infinity;
+  var ri=rangeInfo(), raw=vals, rg=S.gaugeRange, show=thin(vals,300);
+  var W=340,H=170,L=44,R=8,T=10,B=24, mn=Infinity,mx=-Infinity;
   raw.forEach(function(p){mn=Math.min(mn,p.v);mx=Math.max(mx,p.v);});
   if(mx===mn){mx+=1;mn-=1;}
-  var t0=new Date(vals[0].t).getTime(), t1=new Date(vals[vals.length-1].t).getTime(), dt=Math.max(1,t1-t0);
-  var pts=vals.map(function(p){
-    var x=pad+((new Date(p.t).getTime()-t0)/dt)*(W-pad*2), y=pad+(1-(p.v-mn)/(mx-mn))*(H-pad*2);
-    return f1(x)+","+f1(y);
-  }).join(" ");
+  var padv=(mx-mn)*0.06; mn-=padv; mx+=padv; if(mn<0 && Math.min.apply(null,raw.map(function(p){return p.v;}))>=0) mn=0;
+  var ms=show.map(function(p){return new Date(p.t).getTime();}), t0=ms[0], t1=ms[ms.length-1], dt=Math.max(1,t1-t0);
+  function X(t){return L+((t-t0)/dt)*(W-L-R);} function Y(v){return T+(1-(v-mn)/(mx-mn))*(H-T-B);}
+  var pts=show.map(function(p,i){return f1(X(ms[i]))+","+f1(Y(p.v));}).join(" ");
+  var yt=niceTicks(mn,mx,4), g="";
+  yt.ticks.forEach(function(v){
+    var y=f1(Y(v));
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644" stroke-width="1"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+fmtVal(v,yt.step)+'</text>';
+  });
+  // x ticks: 4 or 5 evenly spaced labels
+  var nx=rg==="1d"?4:rg==="1y"?5:4, k;
+  for(k=0;k<=nx;k++){
+    var tt=t0+dt*k/nx, x=f1(X(tt)), anc=k===0?"start":k===nx?"end":"middle";
+    g+='<line x1="'+x+'" x2="'+x+'" y1="'+(H-B)+'" y2="'+(H-B+3)+'" stroke="#4a5a6c"/><text x="'+x+'" y="'+(H-B+13)+'" text-anchor="'+anc+'">'+xTickLabel(tt,rg)+'</text>';
+  }
+  var id="ch"+(++chN); CH[id]={pts:raw,t0:new Date(raw[0].t).getTime(),t1:new Date(raw[raw.length-1].t).getTime(),mn:mn,mx:mx,L:L,R:R,T:T,B:B,W:W,H:H,unit:unit,label:axisName||label,time:rg!=="1y",step:yt.step};
   var last=raw[raw.length-1].v, first=raw[0].v;
   return '<h4>'+esc(label)+' \u2014 '+ri[4]+' ('+(last>=first?"up ":"down ")+f2(Math.abs(last-first))+' '+unit+')</h4>'+
-    '<svg viewBox="0 0 '+W+' '+(H+12)+'" width="100%"><polyline points="'+pts+'" fill="none" stroke="#4da3ff" stroke-width="2"/>'+
-    '<text x="'+pad+'" y="'+(H+10)+'">'+dlabel(raw[0].t,S.gaugeRange==="1y")+'</text><text x="'+(W-pad)+'" y="'+(H+10)+'" text-anchor="end">'+(S.gaugeRange==="1d"||S.gaugeRange==="3d"?"now":dlabel(raw[raw.length-1].t,S.gaugeRange==="1y"))+'</text>'+
-    '<text x="'+(W-pad)+'" y="10" text-anchor="end">high '+f2(mx)+' / low '+f2(mn)+' '+unit+'</text></svg>';
+    '<div class="chwrap" style="position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none">'+
+    '<div class="chtip dim small" style="min-height:34px">Now '+fmtVal(last,yt.step)+' '+esc(unit)+'. Drag across the chart to read a point.</div>'+
+    '<svg class="ch" data-ch="'+id+'" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y">'+g+
+    '<text x="10" y="'+((T+H-B)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T+H-B)/2)+')">'+esc(axisName||label)+' ('+esc(unit)+')</text>'+
+    '<line x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="#4a5a6c"/>'+
+    '<polyline points="'+pts+'" fill="none" stroke="#4da3ff" stroke-width="2" stroke-linejoin="round"/>'+
+    '<g class="cur" style="display:none"><line class="cl" y1="'+T+'" y2="'+(H-B)+'" stroke="#fff" stroke-dasharray="3 3"/><circle class="cd" r="4.5" fill="#ffb454" stroke="#06121f" stroke-width="1.5"/></g></svg></div>';
 }
+function chScrub(svg,e){
+  var c=CH[svg.dataset.ch]; if(!c) return;
+  var r=svg.getBoundingClientRect(), px=(e.clientX-r.left)/r.width*c.W;
+  px=Math.max(c.L,Math.min(c.W-c.R,px));
+  var t=c.t0+(px-c.L)/(c.W-c.L-c.R)*Math.max(1,c.t1-c.t0);
+  var lo=0,hi=c.pts.length-1; // nearest sample by time
+  while(hi-lo>1){var mid=(lo+hi)>>1; if(new Date(c.pts[mid].t).getTime()<=t) lo=mid; else hi=mid;}
+  var p=c.pts[lo], q=c.pts[hi];
+  if(Math.abs(new Date(q.t).getTime()-t)<Math.abs(new Date(p.t).getTime()-t)) p=q;
+  var pt=new Date(p.t).getTime(), x=c.L+(pt-c.t0)/Math.max(1,c.t1-c.t0)*(c.W-c.L-c.R), y=c.T+(1-(p.v-c.mn)/(c.mx-c.mn))*(c.H-c.T-c.B);
+  var g=svg.querySelector(".cur"); g.style.display="";
+  var cl=g.querySelector(".cl"); cl.setAttribute("x1",x); cl.setAttribute("x2",x);
+  var cd=g.querySelector(".cd"); cd.setAttribute("cx",x); cd.setAttribute("cy",y);
+  var tip=svg.parentNode.querySelector(".chtip");
+  tip.innerHTML='<b style="color:var(--txt)">'+fmtVal(p.v,Math.min(c.step,0.01))+' '+esc(c.unit)+'</b> \u2022 '+stamp(p.t,c.time);
+}
+(function(){
+  var active=null;
+  document.addEventListener("pointerdown",function(e){
+    var svg=e.target.closest&&e.target.closest("svg.ch"); if(!svg) return;
+    active=svg; chScrub(svg,e);
+  });
+  document.addEventListener("pointermove",function(e){ if(active) chScrub(active,e); });
+  ["pointerup","pointercancel"].forEach(function(n){ document.addEventListener(n,function(){active=null;}); });
+})();
 function rangeBar(){
   return '<div class="seg" style="margin-top:8px">'+RANGES.map(function(r){return '<button data-r="'+r[0]+'" class="'+(S.gaugeRange===r[0]?"on":"")+'">'+r[1]+'</button>';}).join("")+'</div>';
 }
@@ -660,10 +722,31 @@ function delineate(lat,lon){
     render();
     var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
       "&xlocation="+xl.toFixed(6)+"&ylocation="+yl.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
+    function nldiBasin(){ // backup: NHDPlus flowline nearest the point, then everything upstream of it
+      S.shedStep="StreamStats didn't answer for that spot. Trying the USGS stream network instead\u2026"; render();
+      var hosts=["https://api.water.usgs.gov/nldi/linked-data","https://labs.waterdata.usgs.gov/api/nldi/linked-data"];
+      function tryHost(i){
+        var H=hosts[i]; if(!H) throw new Error("both USGS services failed");
+        return getJSON(H+"/comid/position?f=json&coords="+encodeURIComponent("POINT("+xl.toFixed(5)+" "+yl.toFixed(5)+")"),25000).then(function(f){
+          var ft=f.features&&f.features[0]; var comid=ft&&ft.properties&&ft.properties.identifier;
+          if(!comid) throw new Error("no mapped stream here in the USGS network");
+          return getJSON(H+"/comid/"+comid+"/basin?f=json&simplified=true&splitCatchment=false",90000);
+        }).catch(function(e){ if(i+1<hosts.length) return tryHost(i+1); throw e; });
+      }
+      return tryHost(0);
+    }
+    var usedBackup=false, ssErr=null;
     return getJSON(url,120000).then(function(j){
-      if(id!==shedReq) return;
+      var g=findShed(j); if(!g) throw new Error("no outline returned"); return j;
+    }).catch(function(e){
+      ssErr=(e&&e.name==="AbortError")?"StreamStats timed out":(e&&e.message)||"failed";
+      if(id!==shedReq) return null;
+      usedBackup=true; return nldiBasin();
+    }).then(function(j){
+      if(id!==shedReq||!j) return;
       var g=findShed(j);
-      if(!g) throw new Error("USGS didn't return an outline for that spot");
+      if(!g) throw new Error("Neither USGS service returned an outline here (StreamStats: "+ssErr+")");
+      if(usedBackup) label=label+" (approximate, from the USGS stream network; StreamStats said: "+ssErr+")";
       S.shed={geom:g,area:areaSqMi(g),lat:yl,lon:xl,name:label};
       L.geoJSON(g,{interactive:false,style:{color:"#ffb454",weight:2.5,fillColor:"#ffb454",fillOpacity:.14}}).addTo(shedLayer);
       map.fitBounds(L.geoJSON(g).getBounds(),{padding:[30,30]});
@@ -877,7 +960,7 @@ function viewWater(){
     if(!S.gaugeHist) h+='<div class="msg" style="margin-top:8px">Loading '+rangeInfo()[4]+' of history\u2026</div>';
     else if(S.gaugeHist.err) h+='<div class="msg err" style="margin-top:8px">History failed ('+esc(S.gaugeHist.err)+').</div>';
     else {
-      var sp=spark(S.gaugeHist["00065"],"Stage","ft")+spark(S.gaugeHist["00060"],"Flow","cfs");
+      var sp=spark(S.gaugeHist["00065"],"Stage","ft","Gage height")+spark(S.gaugeHist["00060"],"Flow","ft\u00B3/s","Discharge");
       h+=sp||'<div class="msg" style="margin-top:8px">No data for this gauge over '+rangeInfo()[4]+'. Try a shorter range.</div>';
     }
     h+='<p><button class="btn" id="back">Back to gauge list</button></p>';
