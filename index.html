@@ -657,15 +657,18 @@ function findShed(obj){ // StreamStats nests the outline differently by endpoint
   return pick.geom;
 }
 /* snap a tap to the nearest stream (OpenStreetMap waterways via Overpass), so you don't have to tap exactly on the line */
-var OVERPASS=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data="];
-function overpass(q){
-  var i=0;
-  function next(){
-    return getJSON(OVERPASS[i]+encodeURIComponent(q),20000).catch(function(e){
-      i++; if(i<OVERPASS.length) return next(); throw e;
+var OVERPASS=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data=","https://overpass.private.coffee/api/interpreter?data="];
+function overpass(q){ // ask every mirror at once; first good answer wins
+  return new Promise(function(resolve,reject){
+    var left=OVERPASS.length, done=false, lastErr=null;
+    OVERPASS.forEach(function(base){
+      getJSON(base+encodeURIComponent(q),15000).then(function(j){
+        if(!done){ done=true; resolve(j); }
+      }).catch(function(e){
+        lastErr=e; if(--left===0&&!done) reject(lastErr);
+      });
     });
-  }
-  return next();
+  });
 }
 function findWater(lat,lon,r){
   var q='[out:json][timeout:15];way(around:'+r+','+lat.toFixed(6)+','+lon.toFixed(6)+')["waterway"~"^(river|stream|canal)$"];out geom;';
