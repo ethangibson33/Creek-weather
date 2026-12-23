@@ -71,7 +71,7 @@ a{color:var(--acc)}
 </div>
 <div id="menu"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v8 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v9 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="now">Now</button>
     <button class="tab" data-t="rain">Rain</button>
@@ -1266,9 +1266,14 @@ function runForecast(force){
     getJSON(ivUrl(ymd(nowMs-93*DAY),ymd(nowMs),"00060,00065"),60000).then(addIV),
     getJSON("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+omH+"&past_days=92&forecast_days=4",60000).then(function(j){ addOM(j,fcR,fcRc,fcT,fcTc); })
   ];
+  var ivFails=[], chunks=[];
   if(!cal){
-    var endLong=nowMs-93*DAY, s=nowMs-730*DAY;
-    for(;s<endLong;s+=120*DAY) (function(a,b){ jobs.push(getJSON(ivUrl(ymd(a),ymd(b),"00060"),90000).then(addIV).catch(function(){})); })(s,Math.min(s+120*DAY,endLong));
+    var endLong=nowMs-93*DAY, s0=nowMs-730*DAY;
+    for(;s0<endLong;s0+=120*DAY) chunks.push([s0,Math.min(s0+120*DAY,endLong)]);
+    var getChunk=function(c,tries){ return getJSON(ivUrl(ymd(c[0]),ymd(c[1]),"00060"),120000).then(addIV).catch(function(e){
+      if(tries>0) return new Promise(function(r){ setTimeout(r,1500); }).then(function(){ return getChunk(c,tries-1); });
+      ivFails.push((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed"); }); };
+    jobs.push(Promise.all([0,1].map(function(l){ var p=Promise.resolve(); chunks.forEach(function(c,i){ if(i%2===l) p=p.then(function(){ return getChunk(c,2); }); }); return p; })));
     jobs.push(getJSON("https://archive-api.open-meteo.com/v1/archive?latitude="+la+"&longitude="+lo+"&start_date="+ymd(nowMs-730*DAY)+"&end_date="+ymd(nowMs-6*DAY)+omH,90000).then(function(j){ addOM(j,arR,arRc,arT,arTc); }));
   }
   Promise.all(jobs).then(async function(){
@@ -1284,7 +1289,7 @@ function runForecast(force){
     for(i=nowIdx+1+avail;i<N;i++) rain[i]=0;
     var K=Math.min(48,avail); if(K<24) throw new Error("the rain forecast wasn't available");
     var first=0; while(first<=nowIdx&&!(qo[first]>=0)) first++;
-    if(valid<(cal?600:6000)) throw new Error("couldn't get enough hourly flow history for this gauge (it needs about a year)");
+    if(valid<(cal?600:4000)) throw new Error("couldn't get enough hourly flow history for this gauge. "+(ivFails.length?ivFails.length+" of "+chunks.length+" history requests to USGS failed ("+ivFails[0]+")":"USGS only returned about "+Math.round(valid/24)+" days of hourly flow for it"));
     var ctx={rain:rain,temp:temp,qo:qo,q0:qo[first],first:first,nowIdx:nowIdx,H0:H0};
     if(!cal){
       cal=await hmCalibrate(ctx,function(t){ if(tok===fcReq){ S.fc.busy=t; render(); } });
