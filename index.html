@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Creek Weather</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Creek Weather">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#10151c">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADDElEQVR42u3cwU3DQBCF4YmVCqAVaAVK4E4h3CmBWqiFHrgiSITt7Ix37e8/opA8rf7MGnsfp7uHpwAuMVkCkAPkADlADpAD5AA5QA6QA+QAyAFygBwgB8gBcoAcIAfIAXIA5AA5QA6QA+QAOdA3Z0vQCV+fH39/eP/4vGGkkyJ1h050YoltZQAzFr3S5DiQFhuOEJNjJDOKRwg5RjKj2A9ygBx7GRuVw4Mc45lR5gc5QA6Q4yB7Ss3OQg6QA+QAOUAOkAPkODQZj9qzH9+TA+QAOY6zsxQcCSPHkH7UHBYkB8ixo+FRdsaYHIP5UXn6XDUhRnmOX99rMjnGGCGbNN5MDl1ZcsC2gujwXzC8vc+9tnp9yRqVMizK8G+Ac+Vy/PyVtksjw+oMidcct6RptS4yrMvw7+e65kCOHDcOsSYzUIaMDcXkQNo1xzVVr+1kS18vQ16G3MmxIs3SxZJhWzNsK2gtx2pVG35pZMgeGy0nx8w0ebcFZWj+5lN08CfT0reVITXDSjmaDLEbh6oMBRtKs21lRZrmQ1WGjDec+hlicz5ChrIMC+RoPsRWDFUZyjYU9znQQo4kVRd9aWQoHhsx89nKxUBOY+wvw+LJUXPtgxj3qewvRXo43CZD9s3WafME2M95juZnYpPOP8qwt1LTnKXJnmEyaLzBTTCQA+QAOUAOhJa9hnto2Wu4h5a955mhZQ8XpBruMpgc0LKXQcteBi17aNnLoGWv4R5a9hruoWWv4a5lr+EeWvba5TJo2cvgPge07GXQspdByx6hZa/hHlr20LLXcA8t+9Bw17KH+xyWAOQAOUAOkAOhZS+Dlr2Gu5a9Z6qhZQ8XpBruoWUPaNlr2WvZy2BbgZa9DFr2MmjZa7hr2Wu4h5a9hruWfWi4a9lruIeWvfsc0LKXIbTsZdCyR2jZa9lr2UPLXsM9tOw13EPLHu5zgBwAOUAOkAPkADlADpAD5AA5QA6AHCAHyAFygBwgB8gBcoAcIAfIYQlADpAD5AA5QA6QA+QAOUAOkAMgB8gBciCRb2Csa829IcraAAAAAElFTkSuQmCC">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#10151c;--panel:#161d27;--line:#273241;--txt:#e8eef5;--dim:#8fa1b5;--acc:#4da3ff;--ok:#5ad19a;--warn:#ffb454;--bad:#ff6b6b}
@@ -30,7 +36,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1
 html.bigsheet #top{display:none}
 #grab i{width:38px;height:4px;border-radius:2px;background:var(--line)}
 #tabs{display:flex;gap:4px;padding:0 8px 6px;border-bottom:1px solid var(--line)}
-.tab{flex:1;background:none;border:0;color:var(--dim);padding:10px 1px;font-size:12px;border-radius:8px;cursor:pointer;touch-action:manipulation}
+.tab{flex:1;background:none;border:0;color:var(--dim);padding:10px 0;font-size:11.5px;border-radius:8px;cursor:pointer;touch-action:manipulation}
 .tab.on{background:#1f2a38;color:var(--txt);font-weight:600}
 #body{flex:1;overflow-y:auto;padding:10px 12px 16px;-webkit-overflow-scrolling:touch}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -57,6 +63,22 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .multiply{mix-blend-mode:multiply}
 .locbtn{margin-bottom:34px!important}.locbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}
 .qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-h{color:var(--dim);font-size:11px;padding:4px 0}
+.cal-d{position:relative;background:none;border:0;color:var(--txt);padding:8px 0 14px;border-radius:8px;font-size:14px;touch-action:manipulation}
+.cal-d.sel{background:#1f2a38;outline:1px solid var(--line)}
+.cal-d.today span{color:var(--acc);font-weight:700}
+.cal-d i{position:absolute;left:50%;bottom:5px;margin-left:-3.5px;width:7px;height:7px;border-radius:50%;box-sizing:border-box}
+.dot-b{background:var(--acc)}.dot-g{border:1.5px solid var(--dim)}
+.lk{background:none;border:0;color:var(--acc);padding:6px 0;margin-right:12px;font-size:13px;cursor:pointer;touch-action:manipulation}
+.lgph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lgth{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.lgx{position:relative;display:inline-block}.lgx button{position:absolute;right:2px;top:2px;background:#000a;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:12px;line-height:22px;padding:0}
+#logm{display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.65);overflow:auto;-webkit-overflow-scrolling:touch}
+#logm .sheet{max-width:520px;margin:calc(env(safe-area-inset-top) + 12px) auto 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:calc(100% - 24px);box-sizing:border-box}
+#logm .lbox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px}#logm .lbox img{max-width:100%;max-height:100%;border-radius:8px}
+.lin{width:100%;box-sizing:border-box;background:#0f151d;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;font-family:inherit;margin-bottom:4px}
+.lb{display:block;color:var(--dim);font-size:12px;margin:8px 0 3px}
+.seg{flex:1;background:#1b2531;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
 a{color:var(--acc)}
 .leaflet-control-attribution{font-size:9px!important}
 .leaflet-control-zoom{margin-top:62px!important}
@@ -70,8 +92,9 @@ a{color:var(--acc)}
   <button class="chip" id="bFind">Find &#9662;</button>
 </div>
 <div id="menu"></div>
+<div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v9 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v11 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="now">Now</button>
     <button class="tab" data-t="rain">Rain</button>
@@ -79,6 +102,7 @@ a{color:var(--acc)}
     <button class="tab" data-t="alerts">Alerts</button>
     <button class="tab" data-t="land">Land</button>
     <button class="tab" data-t="camp">Camp</button>
+    <button class="tab" data-t="log">Log</button>
   </div>
   <div id="body"></div>
 </div>
@@ -871,6 +895,7 @@ function render(){
   else if(S.tab==="water") h=viewWater();
   else if(S.tab==="land") h=viewLand();
   else if(S.tab==="camp") h=viewCamp();
+  else if(S.tab==="log") h=viewLog();
   else h=viewAlerts();
   var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode();
   var ps=$("#pshed"); if(ps) ps.onclick=parcelShed;
@@ -1269,7 +1294,7 @@ function runForecast(force){
   var ivFails=[], chunks=[];
   if(!cal){
     var endLong=nowMs-93*DAY, s0=nowMs-730*DAY;
-    for(;s0<endLong;s0+=120*DAY) chunks.push([s0,Math.min(s0+120*DAY,endLong)]);
+    for(;s0<endLong;s0+=90*DAY) chunks.push([s0,Math.min(s0+89*DAY,endLong)]); // USGS refuses instantaneous requests longer than about 120 days (HTTP 403)
     var getChunk=function(c,tries){ return getJSON(ivUrl(ymd(c[0]),ymd(c[1]),"00060"),120000).then(addIV).catch(function(e){
       if(tries>0) return new Promise(function(r){ setTimeout(r,1500); }).then(function(){ return getChunk(c,tries-1); });
       ivFails.push((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed"); }); };
@@ -1394,6 +1419,235 @@ body.addEventListener("click",function(e){
   var el=e.target.closest&&e.target.closest("[data-g]"); if(el) selectGauge(el.dataset.g);
   var rg=e.target.closest&&e.target.closest("[data-r]"); if(rg){S.gaugeRange=rg.dataset.r; loadHist();}
 });
+/* ---------- catch log (saved on this phone in IndexedDB) ---------- */
+var LOG={items:[],ready:false,db:null,err:null,month:null,sel:null,edit:null,urls:[],busy:{},formUrls:[],delArm:null,persisted:null};
+function pad2(n){ return (n<10?"0":"")+n; }
+function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function localInput(ts){ var d=new Date(ts); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function kmDist(a,b,c,d){ var R=6371, dl=(c-a)*Math.PI/180, dn=(d-b)*Math.PI/180, la=a*Math.PI/180, lc=c*Math.PI/180, h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(la)*Math.cos(lc)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(h))); }
+function compass(deg){ return ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(((deg%360)+360)%360/22.5)%16]; }
+function logOpenDB(){ return new Promise(function(res,rej){
+  if(!window.indexedDB) return rej(new Error("this browser can't store a log"));
+  var r=indexedDB.open("creekwx_log",1);
+  r.onupgradeneeded=function(){ r.result.createObjectStore("e",{keyPath:"id"}); };
+  r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error||new Error("storage is blocked")); }; }); }
+function logAll(){ return new Promise(function(res,rej){ var rq=LOG.db.transaction("e","readonly").objectStore("e").getAll(); rq.onsuccess=function(){ res(rq.result||[]); }; rq.onerror=function(){ rej(rq.error); }; }); }
+function logPut(e){ return new Promise(function(res,rej){ var tx=LOG.db.transaction("e","readwrite"); tx.objectStore("e").put(e); tx.oncomplete=function(){ res(); }; tx.onerror=tx.onabort=function(){ rej(tx.error||new Error("storage is full")); }; }); }
+function logRemove(id){ return new Promise(function(res,rej){ var tx=LOG.db.transaction("e","readwrite"); tx.objectStore("e").delete(id); tx.oncomplete=function(){ res(); }; tx.onerror=function(){ rej(tx.error); }; }); }
+logOpenDB().then(function(db){ LOG.db=db; return logAll(); }).then(function(items){
+  LOG.items=items; LOG.ready=true;
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().then(function(p){ LOG.persisted=p; if(S.tab==="log") render(); }); }catch(e){}
+  render();
+}).catch(function(e){ LOG.err=(e&&e.message)||"storage is blocked"; LOG.ready=true; render(); });
+
+/* weather and creek conditions at the moment of a catch */
+function logWx(e){
+  var arch=(Date.now()-e.ts)/86400000>80, d0=new Date(e.ts-3*86400000).toISOString().slice(0,10), d1=new Date(e.ts+86400000).toISOString().slice(0,10);
+  var url=(arch?"https://archive-api.open-meteo.com/v1/archive?":"https://api.open-meteo.com/v1/forecast?")+"latitude="+e.lat.toFixed(4)+"&longitude="+e.lon.toFixed(4)+
+    "&hourly=temperature_2m,precipitation,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto"+
+    (arch?"&start_date="+d0+"&end_date="+d1:"&past_days=92&forecast_days=2");
+  return getJSON(url,30000).then(function(j){
+    var h=j.hourly, off=j.utc_offset_seconds||0, want=new Date(e.ts+off*1000).toISOString().slice(0,13)+":00", i=h.time.indexOf(want);
+    if(i<0) throw new Error("no weather record for that hour");
+    function at(a,k){ var v=a[k]; return v==null?null:v; }
+    var p=at(h.pressure_msl,i), p3=at(h.pressure_msl,i-3), r24=0,r48=0,k;
+    for(k=0;k<48;k++){ var v=h.precipitation[i-k]; if(v!=null){ if(k<24) r24+=v; r48+=v; } }
+    return {t:at(h.temperature_2m,i),ws:at(h.wind_speed_10m,i),wg:at(h.wind_gusts_10m,i),wd:at(h.wind_direction_10m,i),cc:at(h.cloud_cover,i),
+      p:p==null?null:p*0.02953,d3:(p==null||p3==null)?null:(p-p3)*0.02953,r24:r24,r48:r48};
+  });
+}
+function logGauge(e){
+  var best=null,bd=1e9;
+  Object.keys(S.gauges).forEach(function(id){ var g=S.gauges[id], d=kmDist(e.lat,e.lon,g.lat,g.lon); if(d<bd){ bd=d; best=g; } });
+  var pick;
+  if(best&&bd<=30) pick=Promise.resolve({id:best.id,name:best.name,km:bd});
+  else pick=getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&bBox="+(e.lon-0.3).toFixed(4)+","+(e.lat-0.25).toFixed(4)+","+(e.lon+0.3).toFixed(4)+","+(e.lat+0.25).toFixed(4)+"&parameterCd=00060,00065&siteType=ST&siteStatus=active",30000).then(function(j){
+    var sites={}; ((j.value&&j.value.timeSeries)||[]).forEach(function(t){ var si=t.sourceInfo, id=si.siteCode[0].value, gl=si.geoLocation&&si.geoLocation.geogLocation; if(!gl) return;
+      var s=sites[id]||(sites[id]={id:id,name:si.siteName,lat:gl.latitude,lon:gl.longitude,q:false}); if(t.variable.variableCode[0].value==="00060") s.q=true; });
+    var c=null,cd=1e9; Object.keys(sites).forEach(function(id){ var s=sites[id], d=kmDist(e.lat,e.lon,s.lat,s.lon)+(s.q?0:15); if(d<cd){ cd=d; c=s; } });
+    if(!c) return null; return {id:c.id,name:c.name,km:kmDist(e.lat,e.lon,c.lat,c.lon)};
+  });
+  return pick.then(function(sel){
+    if(!sel||sel.km>45) return null;
+    var a=new Date(e.ts-26*3600000).toISOString().slice(0,16)+"Z", b=new Date(Math.min(e.ts+2*3600000,Date.now())).toISOString().slice(0,16)+"Z";
+    return getJSON("https://waterservices.usgs.gov/nwis/iv/?format=json&sites="+encodeURIComponent(sel.id)+"&parameterCd=00060,00065,00010&startDT="+a+"&endDT="+b,45000).then(function(j){
+      var out={id:sel.id,name:sel.name,km:sel.km}, got=false;
+      ((j.value&&j.value.timeSeries)||[]).forEach(function(t){
+        var code=t.variable.variableCode[0].value, vals=((t.values[0]&&t.values[0].value)||[]).map(function(x){ return {v:parseFloat(x.value),ms:Date.parse(x.dateTime)}; }).filter(function(x){ return isFinite(x.v)&&x.v>-999; });
+        function near(ms){ var bb=null,bdm=1e18; vals.forEach(function(x){ var d=Math.abs(x.ms-ms); if(d<bdm){ bdm=d; bb=x; } }); return bb&&bdm<=3*3600000?bb:null; }
+        var n0=near(e.ts); if(!n0) return; got=true;
+        if(code==="00060"){ out.q=n0.v; var n1=near(e.ts-24*3600000); if(n1) out.q24=n1.v; }
+        else if(code==="00065") out.h=n0.v; else if(code==="00010") out.w=n0.v*9/5+32;
+      });
+      return got?out:{id:sel.id,name:sel.name,km:sel.km,none:true};
+    });
+  });
+}
+function logFetchCond(id){
+  var e=LOG.items.filter(function(x){ return x.id===id; })[0]; if(!e) return;
+  LOG.busy[id]=true; if(S.tab==="log") render();
+  var m=moonInfo(e.ts), c={moon:m.name,illum:m.illum,glyph:m.glyph,at:Date.now(),wx:null,gauge:null,wxErr:null,gErr:null};
+  Promise.all([
+    logWx(e).then(function(w){ c.wx=w; }).catch(function(x){ c.wxErr=(x&&x.name==="AbortError")?"timed out":(x&&x.message)||"offline"; }),
+    logGauge(e).then(function(g){ c.gauge=g; }).catch(function(x){ c.gErr=(x&&x.name==="AbortError")?"timed out":(x&&x.message)||"offline"; })
+  ]).then(function(){
+    var cur=LOG.items.filter(function(x){ return x.id===id; })[0]; if(!cur) return; cur.cond=c; return logPut(cur);
+  }).catch(function(){}).then(function(){ delete LOG.busy[id]; if(S.tab==="log") render(); });
+}
+function condHtml(e){
+  if(LOG.busy[e.id]) return '<div class="small dim" style="margin-top:6px">Saving weather and creek data\u2026</div>';
+  var c=e.cond; if(!c) return '<div class="small dim" style="margin-top:6px">No weather or creek data saved. <button class="lk" data-lg="cond" data-id="'+esc(e.id)+'">Get it now</button></div>';
+  var l=[], w=c.wx, g=c.gauge, miss=false;
+  if(w){
+    var s1=(w.t!=null?Math.round(w.t)+"\u00B0F":"")+(w.ws!=null?", wind "+(w.wd!=null?compass(w.wd)+" ":"")+Math.round(w.ws)+" mph"+(w.wg!=null&&w.wg>=w.ws+5?" (gusts "+Math.round(w.wg)+")":""):"");
+    if(s1) l.push(s1);
+    if(w.p!=null){ var d=w.d3, tr=d==null?"":Math.abs(d)<0.02?"steady":(d<0?"falling":"rising")+(Math.abs(d)>=0.06?" fast":"");
+      l.push("Pressure "+w.p.toFixed(2)+" inHg"+(tr?", "+tr+(d!=null?" ("+(d>=0?"+":"")+d.toFixed(2)+" over 3 h)":""):"")); }
+    l.push((w.cc!=null?"Cloud cover "+Math.round(w.cc)+"%. ":"")+"Rain before: "+f2(w.r24)+" in (24 h), "+f2(w.r48)+" in (48 h)");
+  } else { miss=true; l.push("Weather not saved ("+esc(c.wxErr||"unavailable")+")"); }
+  if(g&&!g.none){
+    var gp=[]; if(g.q!=null) gp.push(Math.round(g.q).toLocaleString()+" cfs"); if(g.h!=null) gp.push(f2(g.h)+" ft"); if(g.w!=null) gp.push(Math.round(g.w)+"\u00B0F water");
+    var tr2=""; if(g.q!=null&&g.q24>0){ var rt=g.q/g.q24; tr2=rt>=1.25?", rising vs. yesterday":rt<=0.8?", falling vs. yesterday":", about the same as yesterday"; }
+    l.push(esc(g.name)+" ("+Math.round(g.km*0.621)+" mi away): "+gp.join(", ")+tr2);
+  } else if(g&&g.none){ l.push(esc(g.name)+": no reading near that time"); }
+  else if(c.gErr){ miss=true; l.push("Creek data not saved ("+esc(c.gErr)+")"); }
+  else l.push("No stream gauge within about 28 miles");
+  if(c.moon) l.push((c.glyph||"")+" "+esc(c.moon)+", "+c.illum+"% lit");
+  return '<div class="small dim" style="margin-top:6px">'+l.map(function(x){ return '<div>'+x+'</div>'; }).join("")+(miss?'<button class="lk" data-lg="cond" data-id="'+esc(e.id)+'">Try again</button>':'')+'</div>';
+}
+function logShrink(file){ return new Promise(function(res,rej){
+  var url=URL.createObjectURL(file), im=new Image();
+  im.onload=function(){ var sc=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height); c.toBlob(function(b){ URL.revokeObjectURL(url); b?res(b):rej(new Error("photo failed")); },"image/jpeg",0.82); };
+  im.onerror=function(){ URL.revokeObjectURL(url); rej(new Error("couldn't read that photo")); }; im.src=url; }); }
+function viewLog(){
+  LOG.urls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.urls=[];
+  if(!LOG.ready) return '<div class="msg">Opening your log\u2026</div>';
+  if(LOG.err) return '<div class="msg err">The log can\'t be saved here ('+esc(LOG.err)+'). Private browsing blocks it.</div>';
+  var now=new Date(); if(!LOG.month) LOG.month={y:now.getFullYear(),m:now.getMonth()}; if(!LOG.sel) LOG.sel=dayKey(Date.now());
+  var by={}, fishDays={}, allFish=0; LOG.items.forEach(function(e){ var k=dayKey(e.ts); (by[k]=by[k]||[]).push(e); fishDays[k]=1; if(!e.noCatch) allFish+=(e.qty||1); });
+  var y=LOG.month.y, m=LOG.month.m, lead=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate(), today=dayKey(Date.now()), i, h="";
+  var mName=new Date(y,m,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px"><button class="btn" data-lg="prev" style="padding:8px 14px">\u2039</button><b>'+esc(mName)+'</b><span><button class="btn" data-lg="today" style="padding:8px 10px;margin-right:6px">Today</button><button class="btn" data-lg="next" style="padding:8px 14px">\u203A</button></span></div>';
+  h+='<div class="cal">'+["S","M","T","W","T","F","S"].map(function(x){ return '<div class="cal-h">'+x+'</div>'; }).join("");
+  for(i=0;i<lead;i++) h+='<div></div>';
+  var mDays=0, mFish=0;
+  for(i=1;i<=dim;i++){
+    var k=y+"-"+pad2(m+1)+"-"+pad2(i), es=by[k]||[], c=es.some(function(e){ return !e.noCatch; })?"b":es.length?"g":"";
+    if(es.length){ mDays++; es.forEach(function(e){ if(!e.noCatch) mFish+=(e.qty||1); }); }
+    h+='<button class="cal-d'+(k===LOG.sel?' sel':'')+(k===today?' today':'')+'" data-lg="day" data-d="'+k+'"><span>'+i+'</span>'+(c?'<i class="dot-'+c+'"></i>':'')+'</button>';
+  }
+  h+='</div>';
+  h+='<div class="small dim" style="margin:8px 0">'+esc(new Date(y,m,1).toLocaleDateString(undefined,{month:"long"}))+': '+mDays+' day'+(mDays===1?'':'s')+' on the water, '+mFish+' fish logged. All time: '+Object.keys(fishDays).length+' days, '+allFish+' fish. <span style="color:var(--acc)">\u25CF</span> caught fish, <span>\u25CB</span> fished with no catch.</div>';
+  var sd=new Date(LOG.sel+"T12:00:00"), es2=(by[LOG.sel]||[]).slice().sort(function(a,b){ return a.ts-b.ts; });
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px"><h4 style="margin:0">'+esc(sd.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}))+'</h4><button class="btn" data-lg="add" style="background:#1d3b5c">+ Add catch</button></div>';
+  if(!es2.length) h+='<div class="msg">Nothing logged this day. Tap the map where you fished first if you want the spot saved, then tap Add catch.</div>';
+  es2.forEach(function(e){
+    var th=(e.photos||[]).map(function(b,pi){ var u=URL.createObjectURL(b); LOG.urls.push(u); return '<img class="lgth" src="'+u+'" data-lg="photo" data-id="'+esc(e.id)+'" data-i="'+pi+'">'; }).join("");
+    var title=e.noCatch?"Fished, no catch":(e.qty>1?e.qty+" \u00D7 ":"")+esc(e.species||"Fish"), meta=[];
+    if(!e.noCatch){ if(e.len) meta.push(e.len+" in"); if(e.wt) meta.push(e.wt+" lb"); } if(e.lure) meta.push(esc(e.lure));
+    h+='<div class="alert" style="border-left-color:'+(e.noCatch?'#8fa1b5':'#4da3ff')+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+title+'</b><span class="dim small">'+esc(new Date(e.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))+'</span></div>'+
+      (meta.length?'<div class="small">'+meta.join(" \u2022 ")+'</div>':'')+(e.place?'<div class="small dim">'+esc(e.place)+'</div>':'')+(e.notes?'<div class="small" style="margin-top:4px">'+esc(e.notes)+'</div>':'')+
+      (th?'<div class="lgph">'+th+'</div>':'')+condHtml(e)+'<div style="margin-top:6px"><button class="lk" data-lg="edit" data-id="'+esc(e.id)+'">Edit</button></div></div>';
+  });
+  h+='<div class="small dim" style="margin-top:12px">This log is stored only on this phone, in this browser. '+(LOG.persisted===true?'Your browser has marked it protected from auto-clearing. ':'')+'Safari can clear a website\'s saved data if you stay away from it for a while, so keep a backup file, and consider adding the site to your Home Screen (it keeps a separate log of its own, so pick one place and use it).</div>';
+  h+='<p><button class="btn" data-lg="export">Back up log</button> <button class="btn" data-lg="import">Restore from backup</button></p><input type="file" id="lgimp" accept="application/json,.json" style="display:none">';
+  return h;
+}
+/* add / edit form */
+function logSpecies(){ var base=["Largemouth bass","Smallmouth bass","Spotted bass","Bluegill","Redear sunfish","Green sunfish","Pumpkinseed","Rock bass","Black crappie","White crappie","Channel catfish","Flathead catfish","Creek chub","White sucker","Common carp","Rainbow trout","Brown trout","Brook trout","Saugeye","Walleye","Muskie","Yellow perch","White bass","Longnose gar"], seen={}, out=[];
+  LOG.items.forEach(function(e){ if(e.species&&!seen[e.species]){ seen[e.species]=1; out.push(e.species); } }); base.forEach(function(s){ if(!seen[s]) out.push(s); }); return out; }
+function logOpenForm(id,dayKeyStr){
+  var e=id?LOG.items.filter(function(x){ return x.id===id; })[0]:null, ts;
+  if(e) ts=e.ts; else { var today=dayKey(Date.now()); ts=(dayKeyStr===today||!dayKeyStr)?Date.now():new Date(dayKeyStr+"T12:00:00").getTime(); }
+  var nm=S.pt.name; if(/^(Dropped pin|My location)$/.test(nm)) nm="";
+  LOG.edit={id:e?e.id:null,photos:e?(e.photos||[]).slice():[],lat:e?e.lat:S.pt.lat,lon:e?e.lon:S.pt.lon,cond:e?e.cond:null,ts0:ts,lat0:e?e.lat:null,lon0:e?e.lon:null};
+  var h='<div class="sheet"><h4 style="margin-top:0">'+(e?'Edit catch':'Add a catch')+'</h4>'+
+    '<div style="display:flex;gap:8px;margin-bottom:8px"><label class="seg"><input type="radio" name="lgk" value="c"'+(e&&e.noCatch?'':' checked')+'> Caught fish</label><label class="seg"><input type="radio" name="lgk" value="n"'+(e&&e.noCatch?' checked':'')+'> Fished, no catch</label></div>'+
+    '<div id="lgph" class="lgph"></div><button class="btn" data-lm="pick" style="margin:6px 0">\uD83D\uDCF7 Add photos</button><input type="file" id="lgfile" accept="image/*" multiple style="display:none">'+
+    '<div id="lgfish"><label class="lb">Species</label><input class="lin" id="lgsp" list="lgspl" placeholder="Largemouth bass" value="'+esc(e&&e.species||"")+'" autocapitalize="words"><datalist id="lgspl">'+logSpecies().map(function(s){ return '<option value="'+esc(s)+'">'; }).join("")+'</datalist>'+
+    '<div style="display:flex;gap:8px"><div style="flex:1"><label class="lb">How many</label><input class="lin" id="lgq" type="number" inputmode="numeric" min="1" value="'+esc(e&&e.qty||1)+'"></div><div style="flex:1"><label class="lb">Length (in)</label><input class="lin" id="lgl" type="number" inputmode="decimal" step="0.25" value="'+esc(e&&e.len||"")+'"></div><div style="flex:1"><label class="lb">Weight (lb)</label><input class="lin" id="lgw" type="number" inputmode="decimal" step="0.05" value="'+esc(e&&e.wt||"")+'"></div></div></div>'+
+    '<label class="lb">Lure, fly or bait</label><input class="lin" id="lgu" value="'+esc(e&&e.lure||"")+'">'+
+    '<label class="lb">Notes</label><textarea class="lin" id="lgn" rows="3">'+esc(e&&e.notes||"")+'</textarea>'+
+    '<label class="lb">Date and time</label><input class="lin" id="lgt" type="datetime-local" value="'+localInput(ts)+'">'+
+    '<label class="lb">Spot name (optional)</label><input class="lin" id="lgp" value="'+esc(e?e.place||"":nm)+'">'+
+    '<div class="small dim" id="lgloc" style="margin:4px 0 8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-lm="pin">Use map pin</button><button class="btn" data-lm="gps">Use my GPS</button></div>'+
+    '<div class="small dim" style="margin-top:8px">Weather, pressure, rain and the nearest stream gauge are saved for this time and place.</div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-lm="save" style="flex:1;background:#1d3b5c">Save</button><button class="btn" data-lm="cancel" style="flex:1">Cancel</button></div>'+
+    (e?'<div style="margin-top:10px"><button class="lk" data-lm="del" style="color:var(--bad)">Delete this entry</button></div>':'')+'</div>';
+  var m=$("#logm"); m.innerHTML=h; m.style.display="block"; logFormPhotos(); logFormLoc(); logFormKind();
+}
+function logFormKind(){ var n=document.querySelector('input[name=lgk]:checked'), f=$("#lgfish"); if(f&&n) f.style.display=n.value==="n"?"none":"block"; }
+function logFormLoc(){ var E=LOG.edit, el=$("#lgloc"); if(el&&E) el.textContent="Location: "+E.lat.toFixed(4)+", "+E.lon.toFixed(4); }
+function logFormPhotos(){
+  LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[];
+  var el=$("#lgph"); if(!el||!LOG.edit) return;
+  el.innerHTML=LOG.edit.photos.map(function(b,i){ var u=URL.createObjectURL(b); LOG.formUrls.push(u); return '<span class="lgx"><img class="lgth" src="'+u+'"><button data-lm="rm" data-i="'+i+'">\u2715</button></span>'; }).join("");
+}
+function logCloseForm(){ var m=$("#logm"); m.style.display="none"; m.innerHTML=""; LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[]; LOG.edit=null; LOG.delArm=null; }
+function logSave(){
+  var E=LOG.edit; if(!E) return;
+  var no=document.querySelector('input[name=lgk]:checked').value==="n", ts=new Date($("#lgt").value).getTime(); if(!isFinite(ts)) ts=Date.now();
+  var sp=($("#lgsp").value||"").trim(), len=parseFloat($("#lgl").value), wt=parseFloat($("#lgw").value), qty=parseInt($("#lgq").value,10);
+  var rec={id:E.id||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts:ts,noCatch:no,species:no?"":(sp||"Unknown"),qty:no?0:(qty>0?qty:1),len:no||!isFinite(len)?null:len,wt:no||!isFinite(wt)?null:wt,
+    lure:($("#lgu").value||"").trim(),notes:($("#lgn").value||"").trim(),place:($("#lgp").value||"").trim(),lat:E.lat,lon:E.lon,photos:E.photos.slice(),cond:E.cond||null};
+  var moved=E.id&&(Math.abs(ts-E.ts0)>30*60000||kmDist(E.lat,E.lon,E.lat0,E.lon0)>0.3); if(moved) rec.cond=null;
+  logPut(rec).then(function(){
+    var i=LOG.items.map(function(x){ return x.id; }).indexOf(rec.id); if(i>=0) LOG.items[i]=rec; else LOG.items.push(rec);
+    var d=new Date(ts); LOG.sel=dayKey(ts); LOG.month={y:d.getFullYear(),m:d.getMonth()};
+    logCloseForm(); render(); if(!rec.cond) logFetchCond(rec.id);
+  }).catch(function(x){ toast("Couldn't save ("+((x&&x.message)||"storage full")+")"); });
+}
+/* backup and restore */
+function blobToDataURL(b){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; r.readAsDataURL(b); }); }
+function logExport(){
+  Promise.all(LOG.items.map(function(e){ return Promise.all((e.photos||[]).map(blobToDataURL)).then(function(ps){ var c=Object.assign({},e); c.photos=ps; return c; }); })).then(function(items){
+    var blob=new Blob([JSON.stringify({app:"creek-weather-log",v:1,items:items})],{type:"application/json"}), name="creek-log-"+dayKey(Date.now())+".json";
+    var f=null; try{ f=new File([blob],name,{type:"application/json"}); }catch(x){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],title:"Creek log backup"}).catch(function(){});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }).catch(function(x){ toast("Backup failed ("+((x&&x.message)||"error")+")"); });
+}
+function logImport(file){
+  var rd=new FileReader(); rd.onload=function(){
+    var j; try{ j=JSON.parse(rd.result); }catch(x){ return toast("That file isn't a log backup."); }
+    if(!j||!Array.isArray(j.items)) return toast("That file isn't a log backup.");
+    var have={}; LOG.items.forEach(function(e){ have[e.id]=1; }); var add=j.items.filter(function(e){ return e&&e.id&&!have[e.id]; });
+    Promise.all(add.map(function(e){ return Promise.all((e.photos||[]).map(function(u){ return fetch(u).then(function(r){ return r.blob(); }); })).then(function(bl){ e.photos=bl; return logPut(e).then(function(){ LOG.items.push(e); }); }); })).then(function(){ toast("Restored "+add.length+" entr"+(add.length===1?"y":"ies")+"."); render(); }).catch(function(x){ toast("Restore failed ("+((x&&x.message)||"error")+")"); });
+  }; rd.readAsText(file);
+}
+body.addEventListener("click",function(ev){
+  var el=ev.target.closest&&ev.target.closest("[data-lg]"); if(!el) return; var a=el.dataset.lg, id=el.dataset.id;
+  if(a==="prev"||a==="next"){ var d=new Date(LOG.month.y,LOG.month.m+(a==="next"?1:-1),1); LOG.month={y:d.getFullYear(),m:d.getMonth()}; render(); }
+  else if(a==="today"){ var n=new Date(); LOG.month={y:n.getFullYear(),m:n.getMonth()}; LOG.sel=dayKey(Date.now()); render(); }
+  else if(a==="day"){ LOG.sel=el.dataset.d; render(); }
+  else if(a==="add") logOpenForm(null,LOG.sel);
+  else if(a==="edit") logOpenForm(id);
+  else if(a==="cond") logFetchCond(id);
+  else if(a==="photo"){ var e=LOG.items.filter(function(x){ return x.id===id; })[0]; if(!e) return; var u=URL.createObjectURL(e.photos[+el.dataset.i]); LOG.formUrls.push(u); var m=$("#logm"); m.innerHTML='<div class="lbox" data-lm="closebox"><img src="'+u+'"></div>'; m.style.display="block"; }
+  else if(a==="export") logExport();
+  else if(a==="import") $("#lgimp").click();
+});
+body.addEventListener("change",function(ev){ if(ev.target.id==="lgimp"&&ev.target.files[0]){ logImport(ev.target.files[0]); ev.target.value=""; } });
+$("#logm").addEventListener("change",function(ev){
+  if(ev.target.name==="lgk") return logFormKind();
+  if(ev.target.id==="lgfile"&&LOG.edit){ var files=Array.prototype.slice.call(ev.target.files); ev.target.value="";
+    files.reduce(function(p,f){ return p.then(function(){ return logShrink(f).then(function(b){ LOG.edit.photos.push(b); logFormPhotos(); }).catch(function(x){ toast((x&&x.message)||"photo failed"); }); }); },Promise.resolve()); }
+});
+$("#logm").addEventListener("click",function(ev){
+  var el=ev.target.closest&&ev.target.closest("[data-lm]"); if(!el) return; var a=el.dataset.lm, E=LOG.edit;
+  if(a==="closebox"){ var m=$("#logm"); m.style.display="none"; m.innerHTML=""; return; }
+  if(!E) return;
+  if(a==="pick") $("#lgfile").click();
+  else if(a==="rm"){ E.photos.splice(+el.dataset.i,1); logFormPhotos(); }
+  else if(a==="cancel") logCloseForm();
+  else if(a==="save") logSave();
+  else if(a==="pin"){ E.lat=S.pt.lat; E.lon=S.pt.lon; logFormLoc(); }
+  else if(a==="gps"){ if(!navigator.geolocation) return toast("This browser can't share your location."); navigator.geolocation.getCurrentPosition(function(p){ E.lat=p.coords.latitude; E.lon=p.coords.longitude; logFormLoc(); },function(){ toast("Couldn't get your location."); },{enableHighAccuracy:true,timeout:15000}); }
+  else if(a==="del"){ if(LOG.delArm!==E.id){ LOG.delArm=E.id; el.textContent="Tap again to delete"; return; }
+    logRemove(E.id).then(function(){ LOG.items=LOG.items.filter(function(x){ return x.id!==E.id; }); logCloseForm(); render(); }).catch(function(){ toast("Couldn't delete."); }); }
+});
+
 body.addEventListener("pointermove",fcReadout); body.addEventListener("pointerdown",fcReadout);
 function viewAlerts(){
   var h=modeBar();
