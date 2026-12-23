@@ -241,7 +241,7 @@ function renderMenu(){
     h+='<h5>Map style</h5>'+BASES.map(function(b,i){return opt("base",i,b.name,b.sub,0,S.base===i);}).join("");
     h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps);
     h+='<h5>Land lines (Ohio)</h5>'+opt("parcels","t","Property lines","Parcel boundaries. Zoom in to see them",1,Ly.parcels)+opt("pub","t","Public land","State land from ODNR",1,Ly.pub);
-    h+='<div class="dim small" style="margin:8px 2px">To see who owns a parcel, pick <b>Tap: property</b> in the bottom panel, then tap the map.</div>';
+    h+='<div class="dim small" style="margin:8px 2px">To see who owns a parcel, tap it on the map and open the Land tab.</div>';
   } else if(menuOpen==="find"){
     h+=findHtml();
   }
@@ -344,19 +344,22 @@ $("#grab").addEventListener("click",function(){
 $$(".tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.t);});});
 function setTab(t){
   S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);});
+  if(t==="rain" && S.shedPending){ var q=S.shedPending; S.shedPending=null; delineate(q.lat,q.lon); return; }
   render();
 }
 map.on("click",function(e){
   if(menuOpen){ closeMenu(); return; }
-  if(S.mode==="shed") delineate(e.latlng.lat,e.latlng.lng);
-  else if(S.mode==="prop") queryLand(e.latlng.lat,e.latlng.lng);
-  else setPoint(e.latlng.lat,e.latlng.lng,"Dropped pin",false);
+  tapSpot(e.latlng.lat,e.latlng.lng);
 });
-
-function modeBar(){
-  function bt(m,l){return '<button data-m="'+m+'" class="'+(S.mode===m?"on":"")+'">'+l+'</button>';}
-  return '<div class="seg">'+bt("point","Tap: weather")+bt("shed","Tap: watershed")+bt("prop","Tap: property")+'</div>';
+function tapSpot(lat,lon){ // one tap loads weather, parcel and watershed for the same spot
+  setPoint(lat,lon,"Dropped pin",false);
+  queryLand(lat,lon);
+  S.lastTap={lat:lat,lon:lon}; S.shed=null; S.shedErr=null; S.shedRain=null; S.shedStep=null; shedLayer.clearLayers(); stopTick(); shedReq++;
+  S.shedPending={lat:lat,lon:lon};
+  if(S.tab==="rain") setTab("rain"); else render();
 }
+
+function modeBar(){ return ""; }
 function bindMode(){
   $$("#body [data-m]").forEach(function(b){b.addEventListener("click",function(){
     S.mode=b.dataset.m; render();
@@ -954,7 +957,7 @@ function viewRain(){
     } else if(S.shedRain&&S.shedRain.err){ h+='</div><div class="msg err">Rain lookup failed ('+esc(S.shedRain.err)+').</div>'; }
     else h+='</div><div class="msg" style="margin-top:8px">Loading rainfall over the watershed\u2026</div>';
   } else if(!S.shedStep && !S.shedErr){
-    h+='<div class="msg">Switch to <b>Tap = watershed</b>, then tap a creek or river on the map. You\'ll get the outline of everything draining to that point, its area, and the rain that fell on it.</div>';
+    h+='<div class="msg">Tap a creek or river on the map. This tab outlines everything draining to that point, its area, and the rain that fell on it.</div>';
   }
   if(S.wx){ var i=nowIndex(S.wx); h+='<h4>Hourly rain at your weather point</h4>'+barChart(S.wx.hourly.precipitation,i,"in","#4da3ff","#7fbf9a"); }
   return h;
@@ -1032,13 +1035,12 @@ function queryLand(lat,lon){
   S.land={lat:lat,lon:lon,busy:true,parcel:null,pub:null,perr:null,uerr:null};
   landLayer.clearLayers();
   L.circleMarker([lat,lon],{interactive:false,radius:5,color:"#fff",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(landLayer);
-  if(!S.layers.parcels){ S.layers.parcels=true; setOn(LAND.parcels,true); updateButtons(); }
-  setTab("land");
   var pDone=false,uDone=false;
   function fin(){ if(pDone&&uDone&&id===landReq){S.land.busy=false;render();} }
   landQuery(PARCEL_SVC,PARCEL_LAYER,lat,lon).then(function(f){
     if(id!==landReq) return; S.land.parcel=f; pDone=true;
-    if(f&&f.geometry){ L.geoJSON(f.geometry,{interactive:false,style:{color:"#ffb454",weight:3,fillColor:"#ffb454",fillOpacity:.15}}).addTo(landLayer); parcelRain(f,id); }
+    if(f&&f.geometry) L.geoJSON(f.geometry,{interactive:false,style:{color:"#ffb454",weight:3,fillColor:"#ffb454",fillOpacity:.15}}).addTo(landLayer);
+    if(f) parcelRain(f,id);
     fin(); render();
   }).catch(function(e){ if(id!==landReq) return; S.land.perr=e.message; pDone=true; fin(); render(); });
   landQuery(PUB_SVC,PUB_LAYER,lat,lon).then(function(f){
@@ -1050,7 +1052,9 @@ function queryLand(lat,lon){
 function parcelCenter(g){ var b=L.geoJSON(g).getBounds(), c=b.getCenter();
   var half=Math.max(30,Math.round(c.distanceTo(b.getNorthEast()))); return {lat:c.lat,lon:c.lng,half:half}; }
 function parcelRain(f,id){
-  var g=f.geometry, ac=areaSqMi(g)*640, c=parcelCenter(g);
+  var g=f.geometry, ac=g?areaSqMi(g)*640:NaN, c=g?parcelCenter(g):{lat:S.land.lat,lon:S.land.lon,half:80};
+  if(!isFinite(ac)||ac<=0){ var pr=f.properties||{}, k; ac=NaN; for(k in pr){ if(/(acre|calc_?ac|gis_?ac)/i.test(k)&&isFinite(parseFloat(pr[k]))){ ac=parseFloat(pr[k]); break; } } }
+  if(!isFinite(ac)||ac<=0) ac=null;
   S.land.pc=c; S.land.acres=ac; S.land.rain=null;
   getJSON(OM+"latitude="+c.lat.toFixed(4)+"&longitude="+c.lon.toFixed(4)+"&hourly=precipitation&past_days=2&forecast_days=2"+OM_COMMON+"&current=precipitation",20000).then(function(j){
     if(id!==landReq) return;
@@ -1059,7 +1063,7 @@ function parcelRain(f,id){
 }
 function parcelShed(){
   var L_=S.land; if(!L_||!L_.pc) return;
-  S.snapR=Math.min(1500,L_.pc.half+60); S.mode="shed"; delineate(L_.pc.lat,L_.pc.lon);
+  S.snapR=Math.min(1500,L_.pc.half+60); S.shedPending=null; delineate(L_.pc.lat,L_.pc.lon);
 }
 var LABELS=[
   ["Owner",/^(own(er)?[_ ]?(nm|nme|name)\d?|own_name|owner\d?|ownernme\d?|owner_name\d?)$/i],
@@ -1085,19 +1089,19 @@ function landCard(title,color,f){
 function viewLand(){
   var h=modeBar(), L_=S.land;
   if(S.state!=="OH") h+='<div class="msg" style="margin-bottom:8px">Property and public-land data covers Ohio only for now. You\'re in '+esc(S.state)+', so lookups here will come back empty.</div>';
-  if(!L_) return h+'<div class="msg">Pick <b>Tap: property</b> above, then tap the map where you\'re fishing. You\'ll see the parcel owner and whether it\'s public land. Property lines show up when you zoom in close.</div>';
+  if(!L_) return h+'<div class="msg">Tap the map where you\'re fishing. You\'ll see the parcel owner, the rain on it, and whether it\'s public land. Turn on Property lines in the Map menu to see boundaries when zoomed in.</div>';
   if(L_.busy) h+='<div class="msg">Looking up that spot\u2026</div>';
   h+='<h4>Private parcel</h4>';
   if(L_.perr) h+='<div class="msg err">Parcel lookup failed ('+esc(L_.perr)+').</div>';
   else if(L_.parcel){
     h+=landCard("Parcel at your tap","#ffb454",L_.parcel);
-    if(L_.acres){
-      h+='<h4>Rain on this parcel ('+(L_.acres>=10?Math.round(L_.acres):f1(L_.acres))+' acres)</h4>';
+    {
+      h+='<h4>Rain on this parcel'+(L_.acres?' ('+(L_.acres>=10?Math.round(L_.acres):f1(L_.acres))+' acres)':'')+'</h4>';
       var R=L_.rain;
       if(R&&R.err) h+='<div class="msg err">Rain lookup failed ('+esc(R.err)+').</div>';
       else if(!R) h+='<div class="msg">Loading rain\u2026</div>';
       else {
-        var gal=function(inch){return inch*L_.acres*27154;}, fg=function(v){return v>=1e6?(v/1e6).toFixed(2)+" million gal":Math.round(v).toLocaleString()+" gal";};
+        var gal=function(inch){return L_.acres?inch*L_.acres*27154:null;}, fg=function(v){return v===null?"Acreage unknown":v>=1e6?(v/1e6).toFixed(2)+" million gal":Math.round(v).toLocaleString()+" gal";};
         h+='<div class="row"><div class="card"><b>Past 24h</b><div class="mid">'+f2(R.p24)+' in</div><div class="dim small">'+fg(gal(R.p24))+'</div></div>'+
           '<div class="card"><b>Past 48h</b><div class="mid">'+f2(R.p48)+' in</div><div class="dim small">'+fg(gal(R.p48))+'</div></div>'+
           '<div class="card"><b>Next 24h</b><div class="mid">'+f2(R.n24)+' in</div><div class="dim small">'+fg(gal(R.n24))+'</div></div></div>'+
