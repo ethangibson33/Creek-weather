@@ -117,7 +117,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v33 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v34 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -867,7 +867,7 @@ function rangeBar(){
   return '<div class="seg" style="margin-top:8px">'+RANGES.map(function(r){return '<button data-r="'+r[0]+'" class="'+(S.gaugeRange===r[0]?"on":"")+'">'+r[1]+'</button>';}).join("")+'</div>';
 }
 
-/* ---------- watershed (USGS StreamStats) ---------- */
+/* ---------- watershed (USGS network linked data; the old StreamStats service was shut down in January 2026) ---------- */
 function polysOf(g){ // normalise Polygon/MultiPolygon to array of polygons (array of rings of [lon,lat])
   if(!g) return []; if(g.type==="Polygon") return [g.coordinates]; if(g.type==="MultiPolygon") return g.coordinates; return [];
 }
@@ -1001,7 +1001,7 @@ function delineate(lat,lon){
     }
     function fail(){
       if(id!==shedReq) return;
-      S.shedStep=null; stopTick(); S.shedErr="Neither USGS service returned an outline here (stream network: "+qErr+"; StreamStats: "+pErr+")"; render();
+      S.shedStep=null; stopTick(); S.shedErr="Neither USGS service returned an outline here (stream network: "+qErr+"; exact point: "+pErr+")"; render();
     }
     var posP=nldiPos(xl,yl); // the USGS stream line nearest the tap
     posP.then(function(p){ if(id===shedReq&&p.geom) drawFlow(p.geom); },function(){});
@@ -1014,7 +1014,7 @@ function delineate(lat,lon){
         setShed(j,"segment");
         if(pDone&&S.shed){ S.shed.refining=false; S.shed.refineErr=pErr; render(); }
       },function(e){ qDone=true; qErr=msg(e); if(pDone&&!havePrecise) fail(); });
-    // precise outline: StreamStats at the tap snapped onto the USGS stream line, which is slower but ends at your point
+    // precise outline: USGS split-catchment at the tap snapped onto the USGS stream line, which ends the outline at your point
     posP.then(function(p){ return snapOnLine(p.geom,xl,yl)||{x:xl,y:yl}; },function(){ return {x:xl,y:yl}; })
       .then(function(pt){ return ssBasinAt(pt.x,pt.y); })
       .then(function(j){ pDone=true; havePrecise=true; setShed(j,"point"); },
@@ -1029,10 +1029,35 @@ function delineate(lat,lon){
     S.shedStep=null; stopTick(); S.shedErr=(e&&e.name==="AbortError")?"USGS took too long to answer":(e&&e.message)||"unknown error"; render();
   });
 }
-function ssBasinAt(x,y){ // StreamStats computes the outline from elevation at the exact point
-  var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
-    "&xlocation="+x.toFixed(6)+"&ylocation="+y.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
-  return getJSON(url,90000).then(function(j){ if(!findShed(j)) throw new Error("no outline returned"); return j; });
+function postJSON(url,body,ms){
+  var ctl=new AbortController(), t=setTimeout(function(){ctl.abort();},ms||60000);
+  return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal}).then(function(r){
+    clearTimeout(t); if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+  }).catch(function(e){ clearTimeout(t); throw e; });
+}
+function geomOfBasin(o){ // a polygon geometry out of whatever wrapper the service used
+  if(!o||typeof o!=="object") return null;
+  if(polysOf(o).length) return o;
+  if(o.type==="Feature") return polysOf(o.geometry).length?o.geometry:null;
+  if(Array.isArray(o.features)){ for(var i=0;i<o.features.length;i++){ var g=geomOfBasin(o.features[i]); if(g) return g; } }
+  return o.geometry?geomOfBasin(o.geometry):null;
+}
+function pickBasin(j){ // the "drainageBasin" output, wherever it sits in the response
+  var found=null;
+  (function walk(o,key){
+    if(found||!o||typeof o!=="object") return;
+    if(Array.isArray(o)){ o.forEach(function(x){walk(x,key);}); return; }
+    var id=o.id||(o.properties&&(o.properties.id||o.properties.name))||key;
+    if(String(id)==="drainageBasin"){ var g=geomOfBasin(o); if(g){ found=g; return; } }
+    Object.keys(o).forEach(function(k){ if(k!=="geometry"&&k!=="coordinates") walk(o[k],k); });
+  })(j,"");
+  return found;
+}
+function ssBasinAt(x,y){ // USGS NLDI split-catchment: snaps to the stream line, cuts the catchment at your point, adds everything upstream
+  return postJSON("https://api.water.usgs.gov/nldi/pygeoapi/processes/nldi-splitcatchment/execution?f=json",{inputs:{lat:+y.toFixed(6),lon:+x.toFixed(6),upstream:true,simplified:true}},90000).then(function(j){
+    var g=pickBasin(j); if(!g) throw new Error("no outline returned");
+    return {type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:g}]};
+  });
 }
 function nldiPos(x,y){ // NHDPlus flowline nearest the point (USGS network linked data)
   var hosts=["https://api.water.usgs.gov/nldi/linked-data","https://labs.waterdata.usgs.gov/api/nldi/linked-data"];
