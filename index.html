@@ -118,7 +118,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v41 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v42 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -265,7 +265,7 @@ function hrrrInit(){ // start time of the newest HRRR run the Mesonet has proces
   }).catch(fb);
 }
 var MESC=MES.replace("/cache/","/c/");
-function hrrrUrl(init,F){ var f=String(F); while(f.length<4) f="0"+f; return MESC+"hrrr::REFD-F"+f+"-"+stampUTC(init)+"/{z}/{x}/{y}.png"; }
+function hrrrUrl(init,F,base){ var f=String(F); while(f.length<4) f="0"+f; return (base||MESC)+"hrrr::REFD-F"+f+"-"+stampUTC(init)+"/{z}/{x}/{y}.png"; }
 function startLoop2(){
   stopLoop2(); var tok=rl.tok; rl.errs=0; rl.loads=0;
   badge.style.display="block"; badge.textContent="Loading radar frames\u2026";
@@ -275,18 +275,21 @@ function startLoop2(){
   })(tEnd-k*300000); }
   fr.push({url:MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",nat:9,f:false,hold:true,txt:function(){ return "Radar: latest"; }});
   hrrrInit().then(function(init0){
-    function tryInit(n,init){ if(n>3) return null; return imgOk(hrrrUrl(init,60).replace("{z}",6).replace("{x}",17).replace("{y}",24)).then(function(ok){ return ok?init:tryInit(n+1,init-3600000); }); }
+    // the Mesonet documents these tiles at two addresses, so test both and use whichever answers
+    var bases=[MESC,MES];
+    function tryInit(n,init){ if(n>3) return null; return Promise.all(bases.map(function(b){ return imgOk(hrrrUrl(init,60,b).replace("{z}",6).replace("{x}",17).replace("{y}",24)); })).then(function(r){ var i=r.indexOf(true); return i>=0?{init:init,base:bases[i]}:tryInit(n+1,init-3600000); }); }
     return tryInit(0,init0);
-  }).then(function(init){
+  }).then(function(found){
     if(tok!==rl.tok) return;
+    var init=found&&found.init, hb=found&&found.base;
     if(init){
       var v0=Math.ceil(now/900000)*900000, added=0;
       for(var j=0;j<=8;j++){ (function(v){
         var F=Math.round((v-init)/60000); if(F<0||F>1080) return;
-        fr.push({url:hrrrUrl(init,F),nat:8,f:true,txt:function(){ return "Forecast (model): "+clockOf(v)+" (in "+agoTxt(Math.max(0,(v-Date.now())/60000))+")"; }}); added++;
+        fr.push({url:hrrrUrl(init,F,hb),nat:8,f:true,txt:function(){ return "Forecast (model): "+clockOf(v)+" (in "+agoTxt(Math.max(0,(v-Date.now())/60000))+")"; }}); added++;
       })(v0+j*900000); }
       if(added) fr[fr.length-1].hold=true;
-    } else toast("Couldn't get the forecast model, showing past radar only.");
+    } else toast("Couldn't reach the forecast model (no model tiles answered), showing past radar only.");
     rl.frames=fr; rl.i=0; rl2Step(0);
     setTimeout(function(){ // if the timed frames don't exist, use the short loop instead
       if(tok!==rl.tok) return;
