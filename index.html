@@ -105,7 +105,7 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .mc .ic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:2px solid #fff;flex:none;box-sizing:border-box}
 .mc .tx{min-width:0;flex:1}.mc .t{font:600 12px system-ui,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mc .s{font:11px system-ui,sans-serif;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .mc img.th{width:34px;height:34px;object-fit:cover;border-radius:6px;flex:none}
-.pic{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #000a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}.pic.c{width:24px;height:24px;font-size:13px;border-width:2px}
+.svi{display:inline-block;vertical-align:-.2em;flex:none}.pic,.mc .ic{color:#fff}.pic .svi{width:17px;height:17px}.pic.c .svi{width:14px;height:14px}.mc .ic .svi{width:18px;height:18px}.icg button{color:#e9eef5}.icg button .svi{width:24px;height:24px}.pinbtn a.on{color:#111!important}.pic{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #000a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}.pic.c{width:24px;height:24px;font-size:13px;border-width:2px}
 .icg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.icg button{width:40px;height:40px;border-radius:10px;background:#1b2531;border:2px solid var(--line);font-size:20px;padding:0;touch-action:manipulation}.icg button.on{border-color:#ffd84d;background:#2a3646}.icg button.col{border-radius:50%;border:2px solid #fff3}.icg button.col.on{border-color:#fff;box-shadow:0 0 0 2px #ffd84d}
 #lbx{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:12px}#lbx img{max-width:100%;max-height:100%;border-radius:8px}
 #pickchip{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 122px);z-index:1500;background:#ffd84d;color:#10151c;border-radius:20px;padding:8px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap;max-width:94vw}#pickchip span{margin:0 8px 0 6px}#pickchip button{margin-left:6px;background:#10151c;color:#fff;border:0;border-radius:14px;padding:7px 12px;font-size:13px}
@@ -136,7 +136,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v46 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v47 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -2415,10 +2415,28 @@ function pickEnd(save){
 }
 
 /* ---------- pinned spots (saved on this phone, many at once, each with notes and photos) ---------- */
-var SPK={fish:{n:"Fishing spot",c:"#2fb4ff",i:"\uD83C\uDFA3"},camp:{n:"Camp",c:"#ffb454",i:"\u26FA"},access:{n:"Access / parking",c:"#9b8cff",i:"\uD83D\uDE97"},other:{n:"Other",c:"#5ad19a",i:"\uD83D\uDCCD"}};
-var SPICONS=["\uD83C\uDFA3","\uD83D\uDC1F","\u2B50","\uD83D\uDE97","\u26FA","\uD83C\uDF09","\uD83D\uDCA7","\uD83C\uDF32","\uD83C\uDFE0","\u26A0\uFE0F","\uD83D\uDCF7","\uD83D\uDD25"];
+var SVGI={
+pin:'<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4" fill="currentColor" stroke="none"/>',
+rod:'<path d="M3.5 20.5 17 5.5"/><path d="M17 5.5c3 0 4 1.5 4 4v4.5"/><circle cx="21" cy="16" r="1.8"/>',
+fish:'<path d="M2.5 12c3-5.2 9.5-6.2 13.5-2l5.5-3v10l-5.5-3c-4 4.2-10.5 3.2-13.5-2z" fill="currentColor" stroke="none"/><circle cx="7.6" cy="11" r="1.1" fill="#0a1522" stroke="none"/>',
+star:'<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z" fill="currentColor" stroke="none"/>',
+car:'<path d="M4.5 17v-5l2-5h11l2 5v5z"/><path d="M4.5 12h15"/><circle cx="8" cy="17" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="17" r="1.7" fill="currentColor" stroke="none"/>',
+tent:'<path d="M2.5 20 12 4.5 21.5 20z"/><path d="M12 20v-7.5"/>',
+bridge:'<path d="M2.5 16.5h19"/><path d="M3.5 16.5C6.5 8 17.5 8 20.5 16.5"/><path d="M8 16.5v-4.3M12 16.5V10M16 16.5v-4.3"/><path d="M2.5 20h19"/>',
+drop:'<path d="M12 3c4.3 5.2 6.3 8.3 6.3 11.2a6.3 6.3 0 0 1-12.6 0C5.7 11.300 7.700 8.200 12 3z" fill="currentColor" stroke="none"/>',
+tree:'<path d="M12 2.5l6 8h-3l4 6.500H5l4-6.500H6z" fill="currentColor" stroke="none"/><rect x="10.800" y="16.500" width="2.400" height="4.500" fill="currentColor" stroke="none"/>',
+home:'<path d="M3 11.500 12 3.500l9 8"/><path d="M5.500 10v10.500h13V10"/><path d="M10 20.500v-6h4v6"/>',
+warn:'<path d="M12 3.200 22 20.500H2z"/><path d="M12 9.500v5"/><circle cx="12" cy="17.300" r="1.100" fill="currentColor" stroke="none"/>',
+cam:'<path d="M3 7.500h4l1.800-3h6.400l1.800 3h4V20H3z"/><circle cx="12" cy="13.500" r="3.800"/>',
+fire:'<path d="M12 2.500c.8 4.200 5.500 6.200 5.500 11.500a5.500 5.500 0 0 1-11 0c0-2.200 1-3.500 2.200-4.600.1 2 .9 3 2 3.200-.7-3.500-.8-6 1.300-10.100z" fill="currentColor" stroke="none"/>',
+none:'<circle cx="12" cy="12" r="7.500"/><path d="M6.700 17.300 17.300 6.700"/>'};
+function ico(k,sz){ if(!SVGI[k]) k="pin"; return '<svg class="svi" viewBox="0 0 24 24" '+(sz?'width="'+sz+'" height="'+sz+'" ':'')+'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SVGI[k]+'</svg>'; }
+var LEGI={"\uD83C\uDFA3":"rod","\uD83D\uDC1F":"fish","\u2B50":"star","\uD83D\uDE97":"car","\u26FA":"tent","\uD83C\uDF09":"bridge","\uD83D\uDCA7":"drop","\uD83C\uDF32":"tree","\uD83C\uDFE0":"home","\u26A0\uFE0F":"warn","\uD83D\uDCF7":"cam","\uD83D\uDD25":"fire","\uD83D\uDCCD":"pin"};
+var SPK={fish:{n:"Fishing spot",c:"#2fb4ff",i:"rod"},camp:{n:"Camp",c:"#ffb454",i:"tent"},access:{n:"Access / parking",c:"#9b8cff",i:"car"},other:{n:"Other",c:"#5ad19a",i:"pin"}};
+var SPICONS=["rod","fish","star","car","tent","bridge","drop","tree","home","warn","cam","fire","pin"];
+function cIco(e,sz){ return ico(e.noCatch?"none":"fish",sz); }
 var SPCOLS=["#2fb4ff","#ffb454","#9b8cff","#5ad19a","#ff6b6b","#ffd84d","#e9eef5"];
-function spIcon(sp){ return sp.icon||(SPK[sp.kind]||SPK.other).i; }
+function spIcon(sp){ var i=sp.icon||(SPK[sp.kind]||SPK.other).i; if(SVGI[i]) return i; return LEGI[i]||"pin"; }
 function spColor(sp){ return sp.color||(SPK[sp.kind]||SPK.other).c; }
 var MS={show:true,catches:true,urls:[],thumbs:{},tq:Promise.resolve(),t:null};
 try{ if(localStorage.getItem("cw_msshow")==="0") MS.show=false; if(localStorage.getItem("cw_mscatch")==="0") MS.catches=false; }catch(e){}
@@ -2432,14 +2450,14 @@ function spUse(sp){ tapSpot(sp.lat,sp.lon); S.pt.name=sp.name; setTab("weather")
 function spRedraw(){
   spotLayer.clearLayers(); catchLayer.clearLayers();
   if(SP.show) SP.items.forEach(function(sp){
-    var m=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:"",html:'<div class="pic" style="background:'+spColor(sp)+'">'+spIcon(sp)+'</div>',iconSize:[30,30],iconAnchor:[15,15]}),keyboard:false,bubblingMouseEvents:false});
+    var m=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:"",html:'<div class="pic" style="background:'+spColor(sp)+'">'+ico(spIcon(sp))+'</div>',iconSize:[30,30],iconAnchor:[15,15]}),keyboard:false,bubblingMouseEvents:false});
     m.bindTooltip(sp.name||"Spot",{permanent:true,direction:"top",offset:[0,-16],className:"spl",interactive:false});
     m.on("click",function(){ spDetail(sp.id); });
     m.addTo(spotLayer);
   });
   if(MS.catches) LOG.items.forEach(function(e){
     if(!isFinite(e.lat)||!isFinite(e.lon)) return;
-    var m=L.marker([e.lat,e.lon],{icon:L.divIcon({className:"",html:'<div class="pic c" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+'">'+(e.noCatch?"\u2205":"\uD83D\uDC1F")+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),keyboard:false,bubblingMouseEvents:false});
+    var m=L.marker([e.lat,e.lon],{icon:L.divIcon({className:"",html:'<div class="pic c" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+'">'+cIco(e)+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),keyboard:false,bubblingMouseEvents:false});
     m.on("click",function(){ catchDetail(e.id); });
     m.addTo(catchLayer);
   });
@@ -2464,13 +2482,13 @@ function spListHtml(){
   if(!list.length) return '<div class="msg">No spots match that search.</div>';
   return list.map(function(x){
     var sp=x.sp, k=SPK[sp.kind]||SPK.other, ph=(sp.photos||[]).map(function(b,pi){ var u=URL.createObjectURL(b); LOG.urls.push(u); return '<img class="lgth" src="'+u+'" data-sp="photo" data-id="'+esc(sp.id)+'" data-i="'+pi+'">'; }).join("");
-    return '<div class="alert" style="border-left-color:'+spColor(sp)+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+spIcon(sp)+' '+esc(sp.name||"Spot")+'</b><span class="dim small">'+(x.d<10?x.d.toFixed(1):Math.round(x.d))+' mi</span></div>'+
+    return '<div class="alert" style="border-left-color:'+spColor(sp)+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+ico(spIcon(sp),15)+' '+esc(sp.name||"Spot")+'</b><span class="dim small">'+(x.d<10?x.d.toFixed(1):Math.round(x.d))+' mi</span></div>'+
       (sp.notes?'<div class="small" style="margin-top:4px;white-space:pre-wrap">'+esc(sp.notes)+'</div>':'')+(ph?'<div class="lgph">'+ph+'</div>':'')+
       '<div style="margin-top:6px"><button class="lk" data-sp="go" data-id="'+esc(sp.id)+'">Show on map</button><button class="lk" data-sp="use" data-id="'+esc(sp.id)+'">Weather here</button><button class="lk" data-sp="edit" data-id="'+esc(sp.id)+'">Edit</button></div></div>';
   }).join("");
 }
 function viewSpots(){
-  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" data-sp="add" style="background:#1d3b5c">\uD83D\uDCCD Pin spot here</button><button class="btn" data-sp="gps">At my GPS</button>'+
+  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" data-sp="add" style="background:#1d3b5c">'+ico("pin",15)+' Pin spot here</button><button class="btn" data-sp="gps">At my GPS</button>'+
     '<button class="btn" data-sp="rapid" style="'+(SP.rapid?'background:#ffd84d;color:#10151c;font-weight:700':'')+'">'+(SP.rapid?'Pin mode ON \u2013 tap Done':'Pin mode')+'</button></div>';
   h+='<div class="small dim" style="margin-bottom:8px">Pin spot here uses the blue dot on the map (tap the map to move it). Pin mode drops a spot for every tap so you can add a lot fast, then name them later.</div>';
   if(SP.items.length){
@@ -2497,7 +2515,7 @@ function spForm(id){
 }
 function spFormIcons(){
   var E=SP.edit; if(!E) return; var a=$("#spicons"), c=$("#spcols"); if(!a||!c) return;
-  a.innerHTML=SPICONS.map(function(i){ return '<button type="button" data-sm="icon" data-v="'+i+'" class="'+(E.icon===i?"on":"")+'">'+i+'</button>'; }).join("");
+  a.innerHTML=SPICONS.map(function(i){ return '<button type="button" data-sm="icon" data-v="'+i+'" aria-label="'+i+'" class="'+(E.icon===i?"on":"")+'">'+ico(i,24)+'</button>'; }).join("");
   c.innerHTML=SPCOLS.map(function(k){ return '<button type="button" data-sm="col" data-v="'+k+'" class="col'+(E.color===k?" on":"")+'" style="background:'+k+'"></button>'; }).join("");
 }
 function spFormLoc(){ var E=SP.edit, el=$("#sploc"); if(el&&E) el.textContent="Location: "+E.lat.toFixed(5)+", "+E.lon.toFixed(5); }
@@ -2589,7 +2607,7 @@ function dxPhotos(arr,kind,id){ return (arr||[]).length?'<div class="lgph">'+arr
 function spDetail(id){
   var sp=SP.items.filter(function(x){ return x.id===id; })[0]; if(!sp) return;
   var m=$("#logm"); LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[];
-  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><div class="pic" style="background:'+spColor(sp)+';flex:none">'+spIcon(sp)+'</div><h4 style="margin:0;flex:1">'+esc(sp.name||"Spot")+'</h4></div>'+
+  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><div class="pic" style="background:'+spColor(sp)+';flex:none">'+ico(spIcon(sp))+'</div><h4 style="margin:0;flex:1">'+esc(sp.name||"Spot")+'</h4></div>'+
     (sp.notes?'<div style="white-space:pre-wrap;margin-bottom:6px">'+esc(sp.notes)+'</div>':'<div class="small dim" style="margin-bottom:6px">No notes yet.</div>')+dxPhotos(sp.photos,"s",sp.id)+
     '<div class="small dim" style="margin-top:8px">'+sp.lat.toFixed(5)+', '+sp.lon.toFixed(5)+' \u2022 pinned '+esc(new Date(sp.ts).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))+'</div>'+
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-dx="edit" data-k="s" data-id="'+esc(sp.id)+'" style="flex:1;background:#1d3b5c">Edit</button><button class="btn" data-dx="use" data-k="s" data-id="'+esc(sp.id)+'" style="flex:1">Weather here</button><button class="btn" data-dx="close" style="flex:1">Close</button></div></div>';
@@ -2600,7 +2618,7 @@ function catchDetail(id){
   var m=$("#logm"); LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[];
   var title=e.noCatch?"Fished, no catch":(e.qty>1?e.qty+" \u00D7 ":"")+esc(e.species||"Fish"), meta=[];
   if(!e.noCatch){ if(e.len) meta.push(e.len+" in"); if(e.wt) meta.push(e.wt+" lb"); } if(e.lure) meta.push(esc(e.lure));
-  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="pic" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+';flex:none">'+(e.noCatch?"\u2205":"\uD83D\uDC1F")+'</div><h4 style="margin:0;flex:1">'+title+'</h4></div>'+
+  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="pic" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+';flex:none">'+cIco(e)+'</div><h4 style="margin:0;flex:1">'+title+'</h4></div>'+
     '<div class="small dim">'+esc(new Date(e.ts).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+(e.place?' \u2022 '+esc(e.place):'')+'</div>'+
     (meta.length?'<div class="small" style="margin-top:4px">'+meta.join(" \u2022 ")+'</div>':'')+(e.notes?'<div style="white-space:pre-wrap;margin-top:6px">'+esc(e.notes)+'</div>':'')+dxPhotos(e.photos,"c",e.id)+(e.cond?condHtml(e):'')+
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-dx="edit" data-k="c" data-id="'+esc(e.id)+'" style="flex:1;background:#1d3b5c">Edit</button><button class="btn" data-dx="use" data-k="c" data-id="'+esc(e.id)+'" style="flex:1">Weather here</button><button class="btn" data-dx="close" style="flex:1">Close</button></div></div>';
@@ -2638,10 +2656,10 @@ function msRefresh(){
   if(MS.catches) LOG.items.forEach(function(e){ if(isFinite(e.lat)&&isFinite(e.lon)&&bd.contains([e.lat,e.lon])) its.push({k:"c",it:e}); });
   its.forEach(function(x){ x.d=kmDist(c.lat,c.lng,x.it.lat,x.it.lon); });
   its.sort(function(a,b){ return a.d-b.d; }); var total=its.length; its=its.slice(0,40);
-  var h='<div class="mh"><span class="grow">\uD83D\uDCCD '+total+'</span><button data-ms="fs" class="'+(SP.show?"on":"")+'">Spots</button><button data-ms="fc" class="'+(MS.catches?"on":"")+'">Catches</button><button data-ms="add" class="add">+ Pin</button><button data-ms="hide">\u2715</button></div>';
+  var h='<div class="mh"><span class="grow">'+ico("pin",14)+' '+total+'</span><button data-ms="fs" class="'+(SP.show?"on":"")+'">Spots</button><button data-ms="fc" class="'+(MS.catches?"on":"")+'">Catches</button><button data-ms="add" class="add">+ Pin</button><button data-ms="hide">\u2715</button></div>';
   if(!its.length) h+='<div class="none">Nothing pinned in this part of the map. Tap the map, then + Pin here.</div>';
   else h+='<div class="mr">'+its.map(function(x){
-    var it=x.it, isS=x.k==="s", ic=isS?spIcon(it):(it.noCatch?"\u2205":"\uD83D\uDC1F"), col=isS?spColor(it):(it.noCatch?"#8fa1b5":"#4da3ff");
+    var it=x.it, isS=x.k==="s", ic=isS?ico(spIcon(it)):cIco(it), col=isS?spColor(it):(it.noCatch?"#8fa1b5":"#4da3ff");
     var t=isS?(it.name||"Spot"):(it.noCatch?"No catch":(it.qty>1?it.qty+" \u00D7 ":"")+(it.species||"Fish"));
     var sub=isS?(it.notes?it.notes.replace(/\s+/g," ").slice(0,40):"Pinned spot"):new Date(it.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(it.lure?" \u2022 "+it.lure:"");
     var ph=(it.photos||[])[0];
@@ -2666,7 +2684,7 @@ mStrip.addEventListener("click",function(ev){
 map.on("moveend",function(){ clearTimeout(MS.t); MS.t=setTimeout(msRefresh,120); });
 var PinBtn=L.control({position:"bottomright"});
 PinBtn.onAdd=function(){
-  var d=L.DomUtil.create("div","leaflet-bar measbtn pinbtn"); d.innerHTML='<a href="#" role="button" aria-label="Show pins and catches" title="Pins" style="font-size:22px;text-decoration:none">\uD83D\uDCCD</a>';
+  var d=L.DomUtil.create("div","leaflet-bar measbtn pinbtn"); d.innerHTML='<a href="#" role="button" aria-label="Show pins and catches" title="Pins" style="text-decoration:none;color:#223;display:flex;align-items:center;justify-content:center">'+ico("pin",24)+'</a>';
   L.DomEvent.disableClickPropagation(d); L.DomEvent.on(d,"click",function(e){ L.DomEvent.preventDefault(e); MS.show=!MS.show; try{ localStorage.setItem("cw_msshow",MS.show?"1":"0"); }catch(x){} msRefresh(); }); return d; };
 PinBtn.addTo(map);
 body.addEventListener("click",function(ev){
