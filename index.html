@@ -75,7 +75,7 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .mtop{display:flex;gap:6px;margin-bottom:6px}.mseg{flex:1;background:#1b2531;color:#cfd9e4;border:1px solid #3a4757;border-radius:8px;padding:6px 0;font-size:13px}.mseg.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 .mval{font-size:16px;font-weight:700}.msub{color:#9fb0c3;font-size:11px;min-height:14px}.mrow{display:flex;gap:6px;margin-top:6px}.mrow button{flex:1;background:#1b2531;color:#fff;border:1px solid #3a4757;border-radius:8px;padding:7px 0;font-size:13px}
 .mpt i{display:block;width:16px;height:16px;margin:7px;border-radius:50%;background:#ffd84d;border:2px solid #10151c;box-sizing:border-box;box-shadow:0 0 0 1px #fff}
-#prsvg,#fcsvg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#prsvg,#fcsvg,svg.bc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .locbtn{margin-bottom:34px!important}.locbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}
 .qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
@@ -109,7 +109,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v21 &bull; Dec 23</span></div>
+  <div id="grab"><span id="ver">v22 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -641,23 +641,41 @@ function sum(a,from,to){var s=0;for(var i=Math.max(0,from);i<=Math.min(a.length-
 function rainTotals(precip,i){
   return {p24:sum(precip,i-23,i), p48:sum(precip,i-47,i), n24:sum(precip,i+1,i+24), n48:sum(precip,i+1,i+48)};
 }
-function barChart(vals,i,unit,color1,color2){
-  var from=Math.max(0,i-48), to=Math.min(vals.length-1,i+48), n=to-from+1;
-  var W=340,H=100,pad=14,bw=(W-pad*2)/n;
-  var mx=Math.max(0.1,Math.max.apply(null,vals.slice(from,to+1).map(function(v){return v||0;})));
-  var s='<svg viewBox="0 0 '+W+' '+(H+16)+'" width="100%" role="img" aria-label="Hourly rain">';
-  s+='<line x1="'+pad+'" y1="'+H+'" x2="'+(W-pad)+'" y2="'+H+'" stroke="#273241"/>';
-  for(var k=from;k<=to;k++){
-    var v=vals[k]||0,h=(v/mx)*(H-12),x=pad+(k-from)*bw;
-    s+='<rect x="'+f1(x)+'" y="'+f1(H-h)+'" width="'+f1(Math.max(1,bw-.6))+'" height="'+f1(h)+'" fill="'+(k<=i?color1:color2)+'"/>';
-  }
-  var nx=pad+(i-from)*bw+bw/2;
-  s+='<line x1="'+f1(nx)+'" y1="4" x2="'+f1(nx)+'" y2="'+H+'" stroke="#fff" stroke-dasharray="3 3"/>';
-  s+='<text x="'+f1(nx+3)+'" y="12">now</text>';
-  s+='<text x="'+pad+'" y="'+(H+12)+'">\u221248h</text><text x="'+(W-pad)+'" y="'+(H+12)+'" text-anchor="end">+48h</text>';
-  s+='<text x="'+(W-pad)+'" y="12" text-anchor="end">peak '+f2(mx)+' '+unit+'/hr</text></svg>';
-  return s;
+var BC={}, bcN=0;
+function rnTxt(v){ return v<0.005?"0":v<0.01?"<0.01":f2(v); }
+function barChart(vals,i,unit,color1,color2,times){
+  var from=Math.max(0,i-48), to=Math.min(vals.length-1,i+48), n=to-from+1, W=340,H=178,L=44,R=12,T0=10,B=140,bw=(W-L-R)/n, k;
+  var mx=0.05; for(k=from;k<=to;k++) mx=Math.max(mx,vals[k]||0);
+  var yt=niceTicks(0,mx*1.05,3), top=Math.max(mx,yt.ticks.length?yt.ticks[yt.ticks.length-1]:mx);
+  function Y(v){ return B-(v/top)*(B-T0); } function X(k){ return L+(k-from)*bw; }
+  var g="";
+  yt.ticks.forEach(function(t){ var y=f1(Y(t)); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+fmtVal(t,yt.step)+'</text>'; });
+  if(times){ for(k=from;k<=to;k++){ var hh=+times[k].slice(11,13); if(hh===0||hh===12){ var x=f1(X(k)+bw/2); if(hh===0) g+='<line x1="'+x+'" x2="'+x+'" y1="'+T0+'" y2="'+B+'" stroke="#2a3644"/>'; g+='<text x="'+x+'" y="'+(B+14)+'" text-anchor="middle">'+(hh===0?dow(times[k])+" "+(+times[k].slice(8,10)):"noon")+'</text>'; } } }
+  else g+='<text x="'+L+'" y="'+(B+14)+'">\u221248h</text><text x="'+(W-R)+'" y="'+(B+14)+'" text-anchor="end">+48h</text>';
+  var bars="";
+  for(k=from;k<=to;k++){ var v=vals[k]||0; if(v<=0) continue; var h=(v/top)*(B-T0); bars+='<rect x="'+f1(X(k))+'" y="'+f1(B-h)+'" width="'+f1(Math.max(1,bw-.6))+'" height="'+f1(h)+'" fill="'+(k<=i?color1:color2)+'"/>'; }
+  var nx=f1(X(i)+bw/2), id="bc"+(++bcN);
+  BC[id]={vals:vals,times:times,i:i,from:from,to:to,bw:bw,W:W,L:L,R:R,T0:T0,B:B};
+  return '<div class="chwrap" style="position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none"><div class="chtip dim small" style="min-height:34px">Drag across the chart to read any hour.</div>'+
+    '<svg class="bc" data-bc="'+id+'" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Hourly rain" style="touch-action:pan-y">'+g+
+    '<text x="10" y="'+((T0+B)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T0+B)/2)+')">Rain per hour ('+esc(unit)+')</text>'+
+    '<line x1="'+L+'" x2="'+L+'" y1="'+T0+'" y2="'+B+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+B+'" y2="'+B+'" stroke="#4a5a6c"/>'+bars+
+    '<line x1="'+nx+'" y1="'+T0+'" x2="'+nx+'" y2="'+B+'" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/><text x="'+f1(+nx+3)+'" y="'+(T0+8)+'">now</text>'+
+    '<line class="bcur" x1="-9" x2="-9" y1="'+T0+'" y2="'+B+'" stroke="#fff" stroke-width="1" opacity=".85"/></svg></div>';
 }
+function bcScrub(svg,e){
+  var c=BC[svg.dataset.bc]; if(!c) return;
+  var r=svg.getBoundingClientRect(), px=(e.clientX-r.left)/r.width*c.W, k=Math.floor((px-c.L)/c.bw)+c.from; k=Math.max(c.from,Math.min(c.to,k));
+  var x=c.L+(k-c.from)*c.bw+c.bw/2, cur=svg.querySelector(".bcur"); cur.setAttribute("x1",x); cur.setAttribute("x2",x);
+  var v=c.vals[k]||0, lab=c.times?dow(c.times[k])+" "+fmtHr(c.times[k]):"", s24=sum(c.vals,k-23,k), tip=svg.parentNode.querySelector(".chtip");
+  tip.innerHTML='<b style="color:var(--txt)">'+rnTxt(v)+' in</b> that hour \u2022 '+rnTxt(s24)+' in over the 24 h to then<br>'+esc(lab)+(k>c.i?" (forecast)":k===c.i?" (now)":"");
+}
+(function(){
+  var active=null;
+  document.addEventListener("pointerdown",function(e){ var svg=e.target.closest&&e.target.closest("svg.bc"); if(!svg) return; active=svg; bcScrub(svg,e); });
+  document.addEventListener("pointermove",function(e){ if(active) bcScrub(active,e); });
+  ["pointerup","pointercancel"].forEach(function(n){ document.addEventListener(n,function(){ active=null; }); });
+})();
 
 /* ---------- alerts (NWS) ---------- */
 var SEV={"Tornado Warning":"#ff2d2d","Severe Thunderstorm Warning":"#ffa31a","Flash Flood Warning":"#b3001b","Flood Warning":"#2ecc71","Flood Watch":"#6fd6a0","Winter Storm Warning":"#ff69b4","Winter Weather Advisory":"#b48cff","Tornado Watch":"#ffe14d","Severe Thunderstorm Watch":"#ffd27a","Wind Advisory":"#d2b48c","High Wind Warning":"#daa520"};
@@ -1011,7 +1029,7 @@ function watershedRain(g){
   return getJSON(url,30000).then(function(j){
     var arr=Array.isArray(j)?j:[j], len=arr[0].hourly.precipitation.length, avg=[];
     for(var h=0;h<len;h++){var s=0;arr.forEach(function(a){s+=(a.hourly.precipitation[h]||0);});avg.push(s/arr.length);}
-    S.shedRain={avg:avg,idx:nowIndex(arr[0]),n:arr.length}; render();
+    S.shedRain={avg:avg,idx:nowIndex(arr[0]),n:arr.length,time:arr[0].hourly.time}; render();
   }).catch(function(e){S.shedRain={err:e.message};render();});
 }
 
@@ -1052,7 +1070,7 @@ function viewWeather(){
     '<div class="card"><b>Past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
     '<div class="card"><b>Past 48h</b><div class="mid">'+f2(r.p48)+' in</div></div>'+
     '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>';
-  h+=barChart(H.precipitation,i,"in","#4da3ff","#7fbf9a");
+  h+=barChart(H.precipitation,i,"in","#4da3ff","#7fbf9a",H.time);
   h+='<div class="small dim">Blue is past hours and green is forecast. Weather model data for the tapped point, so compare with the radar and Rain 24h layers in the Radar menu. For rain over a whole watershed, tap in the Water tab.</div>';
   h+=pressureHtml(H,i,c)+sunMoonHtml();
   h+=campBlock();
@@ -1086,6 +1104,7 @@ function presChart(P,i){
   var past=[],fut=[]; for(k=from;k<=to;k++){ if(P[k]==null) continue; var pt=f1(X(k))+","+f1(Y(P[k]*0.02953)); if(k<=i) past.push(pt); if(k>=i) fut.push(pt); }
   var nx=f1(X(i));
   return '<svg id="prsvg" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y">'+g+
+    '<text x="10" y="'+((T0+B)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T0+B)/2)+')">Pressure (inHg)</text><line x1="'+L+'" x2="'+L+'" y1="'+T0+'" y2="'+B+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+B+'" y2="'+B+'" stroke="#4a5a6c"/>'+
     '<polyline points="'+past.join(" ")+'" fill="none" stroke="#4da3ff" stroke-width="2"/><polyline points="'+fut.join(" ")+'" fill="none" stroke="#ff9f43" stroke-width="2" stroke-dasharray="5 4"/>'+
     '<line x1="'+nx+'" x2="'+nx+'" y1="'+T0+'" y2="'+B+'" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/><circle cx="'+nx+'" cy="'+f1(Y(P[i]*0.02953))+'" r="3.5" fill="#fff"/>'+
     '<line id="prcur" x1="-9" x2="-9" y1="'+T0+'" y2="'+B+'" stroke="#fff" stroke-width="1" opacity=".8"/>'+
@@ -1217,7 +1236,7 @@ function shedHtml(){
            '<div class="card"><b>Past 48h</b><div class="mid">'+f(ac(r.p48))+' acre-ft</div><div class="dim small">'+f(ac(r.p48)*0.3259)+' million gal</div></div></div>'+
            '<div class="small dim">Depth is an average, so a big watershed can read lower than a small one inside it. Total volume always grows as you go downstream.</div>'; })()+
          '<div class="small dim" style="margin-top:8px">Averaged over '+S.shedRain.n+' model points inside the outline (Open-Meteo), so it\'s an estimate. Compare with the Rain 24h map layer and the gauge trend.</div>'+
-         '<h4>Hourly rain over the watershed</h4>'+barChart(S.shedRain.avg,S.shedRain.idx,"in","#4da3ff","#7fbf9a");
+         '<h4>Hourly rain over the watershed</h4>'+barChart(S.shedRain.avg,S.shedRain.idx,"in","#4da3ff","#7fbf9a",S.shedRain.time);
     } else if(S.shedRain&&S.shedRain.err){ h+='</div><div class="msg err">Rain lookup failed ('+esc(S.shedRain.err)+').</div>'; }
     else h+='</div><div class="msg" style="margin-top:8px">Loading rainfall over the watershed\u2026</div>';
   } else if(!S.shedStep && !S.shedErr){
@@ -1510,7 +1529,7 @@ function runForecast(force){
 }
 function hmTime(ms){ return new Date(ms).toLocaleString([],{weekday:"short",hour:"numeric"}); }
 function fcChart(res){
-  var W=340,H=226,L=44,R=12,T0=8,FB=156,RT=168,RB=198, K=res.K, k, g="", obsPts=[];
+  var W=340,H=240,L=44,R=12,T0=8,FB=156,RT=172,RB=208, K=res.K, k, g="", obsPts=[];
   var vals=[res.q0]; res.obs.forEach(function(v){ if(v!=null) vals.push(v); }); for(k=1;k<=K;k++){ vals.push(res.lo[k],res.hi[k],res.med[k]); }
   var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), pad=(mx-mn)*0.1+1; mn=Math.max(0,mn-pad); mx+=pad;
   function X(k){ return L+((k+48)/96)*(W-L-R); } function Y(v){ return T0+(1-(v-mn)/(mx-mn))*(FB-T0); }
@@ -1529,7 +1548,7 @@ function fcChart(res){
   res.rainH.forEach(function(v,i){ var kk=i-47, inch=v/25.4; if(inch<0.002) return; var hh=Math.min(RB-RT,(inch/rmax)*(RB-RT)); bars+='<rect x="'+f1(X(kk)-bw/2)+'" y="'+f1(RB-hh)+'" width="'+f1(bw)+'" height="'+f1(hh)+'" fill="'+(kk<=0?"#5b86b3":"#5ad19a")+'"/>'; });
   return '<svg id="fcsvg" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y">'+g+
     '<text x="10" y="'+((T0+FB)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T0+FB)/2)+')">Flow (ft\u00B3/s)</text>'+
-    '<text x="'+(L-4)+'" y="'+(RB-4)+'" text-anchor="end" style="font-size:9px">rain</text>'+
+    '<text x="'+(L+2)+'" y="'+(RT-3)+'">Rain per hour (in)</text><text x="'+(L-4)+'" y="'+(RB+3)+'" text-anchor="end">0</text><text x="'+(L-4)+'" y="'+(RT+7)+'" text-anchor="end">'+f2(rmax)+'</text><line x1="'+L+'" x2="'+(W-R)+'" y1="'+RT+'" y2="'+RT+'" stroke="#2a3644"/>'+
     '<line x1="'+L+'" x2="'+L+'" y1="'+T0+'" y2="'+RB+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+RB+'" y2="'+RB+'" stroke="#4a5a6c"/>'+
     '<polygon points="'+band+'" fill="#ffb454" opacity=".18"/>'+bars+lines+
     '<polyline points="'+fm.join(" ")+'" fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="4 3"/>'+
@@ -1571,14 +1590,14 @@ function fcReadout(e){
   var rd=document.querySelector("#fcread"), c=function(v){ return Math.round(v).toLocaleString(); }, t=hmTime((r.nowH+k)*3.6e6), s;
   if(k<=0){ var v=r.obs[k+47]; s=t+': '+(v==null?'no reading':'measured '+c(v)+' cfs'); }
   else { var sg=r.rt?r.rt(r.med[k]):null; s=t+': predicted '+c(r.med[k])+' cfs (range '+c(r.lo[k])+' to '+c(r.hi[k])+')'+(sg!=null?', about '+f2(sg)+' ft':''); }
-  var rn=r.rainH[k+47]; if(rn!=null&&rn/25.4>=0.005) s+=' \u2022 rain '+f2(rn/25.4)+' in';
+  var rn=r.rainH[k+47]; if(rn!=null) s+=' \u2022 '+(rn/25.4>=0.005?'rain '+f2(rn/25.4)+' in':'no rain');
   if(rd) rd.textContent=s;
   var tg=svg.querySelector("#fctip");
   if(tg){
     var l1=t, l2, l3="";
     if(k<=0){ var v2=r.obs[k+47]; l2=v2==null?"no reading":"measured "+c(v2)+" cfs"; }
     else { l2="predicted "+c(r.med[k])+" cfs"; l3="range "+c(r.lo[k])+" to "+c(r.hi[k]); }
-    var rn2=r.rainH[k+47]; if(rn2!=null&&rn2/25.4>=0.005) l3+=(l3?"  \u2022  ":"")+"rain "+f2(rn2/25.4)+" in";
+    var rn2=r.rainH[k+47]; if(rn2!=null) l3+=(l3?"  \u2022  ":"")+(rn2/25.4>=0.005?"rain "+f2(rn2/25.4)+" in":"no rain");
     var t1=svg.querySelector("#fctip1"), t2=svg.querySelector("#fctip2"), t3=svg.querySelector("#fctip3"), rc=svg.querySelector("#fctipr");
     t1.textContent=l1; t2.textContent=l2; t3.textContent=l3;
     var w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength(),t3.getComputedTextLength())+12, hgt=l3?42:30, bx=x>170?x-w-6:x+6; bx=Math.max(2,Math.min(340-w-2,bx));
