@@ -100,7 +100,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v16 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v18 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -125,8 +125,8 @@ var S = {
   alertsPt:null, alertsState:null, alertsErr:null,
   shed:null, shedRain:null, shedStep:null, shedErr:null, lastTap:null,
   gauges:{}, gaugeMsg:"", selGauge:null, gaugeHist:null, gaugeRange:"3d",
-  layers:{radar:"now", storms:true, sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
-  aq:null, camps:[], campMsg:"", findQ:"", findRes:null, findBusy:false, findErr:null,
+  layers:{radar:"now", storms:true, stormsAll:false, access:false, sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
+  aq:null, camps:[], campMsg:"", campMode:"view", campSrc:null, findQ:"", findRes:null, findBusy:false, findErr:null,
   land:null,
   state:"OH"
 };
@@ -172,6 +172,7 @@ var OV = {
   terrain:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}",{opacity:.5,maxZoom:16,zIndex:2,className:"multiply",attribution:"USGS The National Map"}),
   trails:L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png",{opacity:.85,maxZoom:18,zIndex:5,attribution:"Trails: waymarkedtrails.org / OpenStreetMap"}),
   camps:L.layerGroup(),
+  access:L.layerGroup(),
   storms:L.layerGroup(),
   alerts:L.layerGroup(),
   gauges:L.layerGroup()
@@ -225,25 +226,31 @@ var stormData=null, stormAt=0, stormTimer=null;
 function dest(lat,lon,brg,km){ var b=brg*Math.PI/180; return [lat+km*Math.cos(b)/111.2, lon+km*Math.sin(b)/(111.2*Math.cos(lat*Math.PI/180))]; }
 function drawStorms(){
   OV.storms.clearLayers(); if(!S.layers.storms||!stormData) return;
-  var bd=map.getBounds().pad(0.4), z=map.getZoom(), n=0;
+  var bd=map.getBounds().pad(0.4), z=map.getZoom(), cand=[];
   (stormData.features||[]).forEach(function(f){
     var p=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c) return;
     var lat=c[1], lon=c[0]; if(!bd.contains([lat,lon])) return;
     var sp=+p.sknt||0, dbz=+p.max_dbz||0; if(sp<3||dbz<30) return;
-    var brg=((+p.drct||0)+180)%360, kmh=sp*1.852, pts=[[lat,lon]], t;
-    for(t=1;t<=4;t++) pts.push(dest(lat,lon,brg,kmh*t*0.25));
-    var hot=(+p.poh>=50)||(+p.meso>=3)||(+p.tvs>0&&String(p.tvs)!=="NONE"), col=hot?"#ff5a4d":"#ffffff";
+    if(sp>70) return; // faster than about 80 mph is almost always a tracking error
+    var hot=(+p.poh>=50)||(+p.meso>=3)||(+p.tvs>0&&String(p.tvs)!=="NONE");
+    cand.push({lat:lat,lon:lon,sp:sp,brg:((+p.drct||0)+180)%360,hot:hot,score:(hot?1000:0)+(+p.meso||0)*40+(+p.poh||0)+dbz});
+  });
+  var cap=S.layers.stormsAll?9999:(z<=7?12:z===8?20:z===9?35:z===10?60:120);
+  cand.sort(function(a,b){ return b.score-a.score; }); var show=cand.slice(0,cap), labCap=S.layers.stormsAll?9999:(z<=8?8:z===9?15:z===10?30:9999);
+  var nt=z<=8?2:z===9?3:4; // track length: 30, 45 or 60 minutes
+  show.forEach(function(c,ix){
+    var kmh=c.sp*1.852, pts=[[c.lat,c.lon]], t, col=c.hot?"#ff5a4d":"#ffffff";
+    for(t=1;t<=nt;t++) pts.push(dest(c.lat,c.lon,c.brg,kmh*t*0.25));
     L.polyline(pts,{color:"#000",weight:4.5,opacity:.55,interactive:false}).addTo(OV.storms);
     L.polyline(pts,{color:col,weight:2,opacity:1,interactive:false}).addTo(OV.storms);
-    for(t=1;t<=4;t++){ var q=pts[t], a=dest(q[0],q[1],brg+90,2.5), b=dest(q[0],q[1],brg-90,2.5);
+    for(t=1;t<=nt;t++){ var q=pts[t], a=dest(q[0],q[1],c.brg+90,2.5), b=dest(q[0],q[1],c.brg-90,2.5);
       L.polyline([a,b],{color:"#000",weight:4.5,opacity:.55,interactive:false}).addTo(OV.storms);
       L.polyline([a,b],{color:col,weight:2,opacity:1,interactive:false}).addTo(OV.storms); }
-    L.circleMarker([lat,lon],{radius:3.5,color:"#000",weight:1,fillColor:col,fillOpacity:1,interactive:false}).addTo(OV.storms);
-    if(z>=7){ var end=pts[4];
-      L.marker(end,{interactive:false,icon:L.divIcon({className:"stlab",html:Math.round(sp*1.15078)+" mph"+(hot?" \u26A0":""),iconSize:[60,14],iconAnchor:[-4,7]})}).addTo(OV.storms); }
-    n++;
+    L.circleMarker([c.lat,c.lon],{radius:3.5,color:"#000",weight:1,fillColor:col,fillOpacity:1,interactive:false}).addTo(OV.storms);
+    if(z>=8&&(ix<labCap||c.hot)){ var end=pts[nt];
+      L.marker(end,{interactive:false,icon:L.divIcon({className:"stlab",html:Math.round(c.sp*1.15078)+" mph"+(c.hot?" \u26A0":""),iconSize:[60,14],iconAnchor:[-4,7]})}).addTo(OV.storms); }
   });
-  drawStorms.n=n;
+  drawStorms.n=show.length; drawStorms.total=cand.length;
 }
 function loadStorms(force){
   if(!S.layers.storms) return;
@@ -302,13 +309,15 @@ function setOpt(k,v){
     Ly[k]=!Ly[k];
     if(k==="alerts"){ setOn(OV.alerts,Ly.alerts); if(Ly.alerts) loadAlertsState(); }
     else if(k==="storms"){ setOn(OV.storms,Ly.storms); if(Ly.storms) loadStorms(); }
+    else if(k==="stormsAll"){ drawStorms(); }
     else if(k==="gauges"){ setOn(OV.gauges,Ly.gauges); if(Ly.gauges) loadGauges(); }
     else if(k==="parcels"||k==="pub"){
       setOn(LAND[k],Ly[k]);
       if(Ly[k] && map.getZoom()<(k==="parcels"?13:9)) toast(k==="parcels"?"Zoom in closer to see property lines.":"Zoom in to see public land.");
     }
     else if(k==="terrain"||k==="trails"){ setOn(OV[k],Ly[k]); }
-    else if(k==="camps"){ setOn(OV.camps,Ly.camps); if(Ly.camps){ loadCamps(); if(map.getZoom()<9) toast("Zoom in to load campsites."); } }
+    else if(k==="access"){ setOn(OV.access,Ly.access); if(Ly.access){ loadAccess(); if(map.getZoom()<10) toast("Zoom in to load boat ramps and fishing access."); } }
+    else if(k==="camps"){ S.campMode="view"; setOn(OV.camps,Ly.camps); if(Ly.camps){ loadCamps(); if(map.getZoom()<9) toast("Zoom in to load campsites."); } }
   }
   renderMenu(); updateButtons();
 }
@@ -331,10 +340,10 @@ function renderMenu(){
     h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop")+opt("radar","site","Sharp radar (nearest site)","Sharper than the national map, one radar at a time",0,Ly.radar==="site")+opt("radar","srv","Wind motion (nearest site)","Storm-relative velocity: spots rotation and wind shifts",0,Ly.radar==="srv");
     h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
     h+='<h5>Rain that already fell</h5>'+opt("rain","off","Off","",0,Ly.rain==="off")+opt("rain","r1","Last hour","Where it\'s raining hardest",0,Ly.rain==="r1")+opt("rain","r24","Last 24 hours","Rainfall totals map",0,Ly.rain==="r24")+opt("rain","r48","Last 48 hours","Rainfall totals map",0,Ly.rain==="r48")+opt("rain","r72","Last 72 hours","Rainfall totals map",0,Ly.rain==="r72");
-    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
+    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("stormsAll","t","Every storm cell","Off shows only the strongest ones, so the map stays readable",1,Ly.stormsAll)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
   } else if(menuOpen==="map"){
     h+='<h5>Map style</h5>'+BASES.map(function(b,i){return opt("base",i,b.name,b.sub,0,S.base===i);}).join("");
-    h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps);
+    h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps)+opt("access","t","Boat ramps and fishing access","Ramps, piers and fishing spots. Zoom in to load",1,Ly.access);
     h+='<h5>Land lines (Ohio)</h5>'+opt("parcels","t","Property lines","Parcel boundaries. Zoom in to see them",1,Ly.parcels)+opt("pub","t","Public land","State land from ODNR",1,Ly.pub);
     h+='<div class="dim small" style="margin:8px 2px">To see who owns a parcel, tap it on the map and open the Land tab.</div>';
   } else if(menuOpen==="find"){
@@ -398,27 +407,86 @@ function hav(a,b,c,d){ // miles between two points
   var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)*Math.sin(dn/2);
   return 2*R*Math.asin(Math.sqrt(x));
 }
+function drawCamps(){
+  OV.camps.clearLayers();
+  S.camps.forEach(function(c){
+    var m=L.circleMarker([c.lat,c.lon],{radius:10,color:"#06121f",weight:1.5,fillColor:"#c58cff",fillOpacity:1});
+    m.bindTooltip(c.tags.name||"Campsite");
+    m.on("click",function(ev){L.DomEvent.stopPropagation(ev);S.selCamp=c.id;setTab("weather");});
+    m.addTo(OV.camps);
+  });
+}
 var loadCamps=debounce(function(){
-  if(!S.layers.camps) return;
+  if(!S.layers.camps||S.campMode==="near") return;
   if(map.getZoom()<9){ S.campMsg="Zoom in to load campsites."; if(S.tab==="weather") render(); return; }
   var b=map.getBounds();
   var q='[out:json][timeout:20];nwr["tourism"="camp_site"]('+b.getSouth().toFixed(4)+','+b.getWest().toFixed(4)+','+b.getNorth().toFixed(4)+','+b.getEast().toFixed(4)+');out center tags 100;';
   S.campMsg="Loading campsites\u2026"; if(S.tab==="weather") render();
-  overpass(q).then(function(j){
+  overpass(q,25000).then(function(j){
     S.camps=(j.elements||[]).map(function(el){
       var la=el.lat!=null?el.lat:(el.center&&el.center.lat), lo=el.lon!=null?el.lon:(el.center&&el.center.lon);
       return {id:el.type+el.id,lat:la,lon:lo,tags:el.tags||{}};
     }).filter(function(c){return c.lat!=null&&c.lon!=null;});
     S.campMsg=S.camps.length?"":"No mapped campsites in this view. Try zooming out a little.";
-    OV.camps.clearLayers();
-    S.camps.forEach(function(c,i){
-      var m=L.circleMarker([c.lat,c.lon],{radius:10,color:"#06121f",weight:1.5,fillColor:"#c58cff",fillOpacity:1});
-      m.bindTooltip(c.tags.name||"Campsite");
-      m.on("click",function(ev){L.DomEvent.stopPropagation(ev);S.selCamp=c.id;setTab("weather");});
-      m.addTo(OV.camps);
-    });
+    drawCamps();
     render();
   }).catch(function(e){ S.campMsg="Couldn't load campsites ("+e.message+")."; render(); });
+},800);
+
+function parseOsmCamps(j){ return (j.elements||[]).map(function(el){
+  var la=el.lat!=null?el.lat:(el.center&&el.center.lat), lo=el.lon!=null?el.lon:(el.center&&el.center.lon);
+  return {id:el.type+el.id,lat:la,lon:lo,tags:el.tags||{},src:"OSM"}; }).filter(function(c){ return c.lat!=null&&c.lon!=null; }); }
+var ODNR_CAMP="https://gis.ohiodnr.gov/arcgis_site2/rest/services/DSP_Services/Camping_POI_Symbols/MapServer/1/query";
+function odnrCamps(lat,lon,r){
+  var url=ODNR_CAMP+"?f=geojson&geometry="+lon.toFixed(5)+","+lat.toFixed(5)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance="+r+"&units=esriSRUnit_Meter&outFields=*&returnGeometry=true&outSR=4326&resultRecordCount=1000";
+  return getJSON(url,25000).then(function(j){
+    if(j&&j.error) throw new Error(j.error.message||"service error");
+    var out=[];
+    (j.features||[]).forEach(function(f,ix){
+      var pr=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c||c.length<2) return;
+      var isCamp=Object.keys(pr).some(function(k){ return typeof pr[k]==="string"&&/camp/i.test(pr[k]); }); if(!isCamp) return;
+      var nm=null; ["NAME","Name","name","POI_NAME","FACILITY","FAC_NAME","PARK_NAME","LABEL"].forEach(function(k){ if(!nm&&typeof pr[k]==="string"&&pr[k].trim()) nm=pr[k].trim(); });
+      if(!nm) Object.keys(pr).forEach(function(k){ if(!nm&&/name/i.test(k)&&typeof pr[k]==="string"&&pr[k].trim()) nm=pr[k].trim(); });
+      var near=null; out.forEach(function(o){ if(!near&&hav(o.lat,o.lon,c[1],c[0])<0.3) near=o; });
+      if(near){ near.n++; return; }
+      out.push({id:"odnr"+ix,lat:c[1],lon:c[0],tags:{name:nm||"Campground (ODNR)",operator:"ODNR"},src:"ODNR",n:1});
+    });
+    out.forEach(function(o){ if(o.n>1) o.tags.note=o.n+" mapped points"; });
+    return out;
+  });
+}
+function loadCampsNear(){
+  var lat=S.pt.lat, lon=S.pt.lon, r=40234, tok=(loadCampsNear.t=(loadCampsNear.t||0)+1);
+  S.campMode="near"; S.layers.camps=true; setOn(OV.camps,true); S.campMsg="Searching within 25 miles of this pin\u2026"; S.campSrc={}; render();
+  var qO='[out:json][timeout:25];nwr["tourism"="camp_site"](around:'+r+','+lat.toFixed(5)+','+lon.toFixed(5)+');out center tags 150;';
+  var pO=overpass(qO,30000).then(function(j){ var l=parseOsmCamps(j); S.campSrc.osm="found "+l.length; return l; }).catch(function(e){ S.campSrc.osm="failed ("+e.message+")"; return []; });
+  var pD=odnrCamps(lat,lon,r).then(function(l){ S.campSrc.odnr="found "+l.length; return l; }).catch(function(e){ S.campSrc.odnr="failed ("+e.message+")"; return []; });
+  Promise.all([pO,pD]).then(function(a){
+    if(tok!==loadCampsNear.t) return;
+    var m=a[0].slice(); a[1].forEach(function(o){ var dup=m.some(function(x){ return hav(x.lat,x.lon,o.lat,o.lon)<0.3; }); if(!dup) m.push(o); });
+    S.camps=m; S.campMsg=m.length?"":"Nothing found within 25 miles."; drawCamps(); render();
+  });
+}
+
+/* ---------- boat ramps and fishing access (OpenStreetMap via Overpass) ---------- */
+var loadAccess=debounce(function(){
+  if(!S.layers.access) return;
+  if(map.getZoom()<10){ return; }
+  var b=map.getBounds(), bb='('+b.getSouth().toFixed(4)+','+b.getWest().toFixed(4)+','+b.getNorth().toFixed(4)+','+b.getEast().toFixed(4)+')';
+  var q='[out:json][timeout:20];(nwr["leisure"="slipway"]'+bb+';nwr["leisure"="fishing"]'+bb+';nwr["man_made"="pier"]["fishing"="yes"]'+bb+';);out center tags 200;';
+  overpass(q).then(function(j){
+    OV.access.clearLayers(); var n=0;
+    (j.elements||[]).forEach(function(el){
+      var la=el.lat!=null?el.lat:(el.center&&el.center.lat), lo=el.lon!=null?el.lon:(el.center&&el.center.lon), t=el.tags||{}; if(la==null||lo==null) return;
+      var kind=t.leisure==="slipway"?"Boat ramp":t.man_made==="pier"?"Fishing pier":"Fishing spot", acc=t.access, priv=acc==="private"||acc==="no";
+      var bits=[kind]; if(acc) bits.push("Access: "+acc); if(t.fee) bits.push("Fee: "+t.fee); if(t.operator) bits.push(t.operator); if(t.surface) bits.push("Surface: "+t.surface);
+      var m=L.circleMarker([la,lo],{radius:9,color:"#06121f",weight:1.5,fillColor:priv?"#ff7a6b":"#3dd6c4",fillOpacity:1});
+      m.bindPopup('<b>'+esc(t.name||kind)+'</b><br>'+esc(bits.join(" \u2022 "))+'<br><span style="color:#667">'+la.toFixed(4)+', '+lo.toFixed(4)+'</span>');
+      m.on("click",function(ev){ L.DomEvent.stopPropagation(ev); });
+      m.addTo(OV.access); n++;
+    });
+    if(!n) toast("No mapped boat ramps or fishing access in this view. OpenStreetMap coverage varies.");
+  }).catch(function(e){ toast("Couldn't load access points ("+e.message+")."); });
 },800);
 
 var toastEl=null,toastT=null;
@@ -766,17 +834,23 @@ function findShed(obj){ // StreamStats nests the outline differently by endpoint
   return pick.geom;
 }
 /* snap a tap to the nearest stream (OpenStreetMap waterways via Overpass), so you don't have to tap exactly on the line */
-var OVERPASS=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data=","https://overpass.private.coffee/api/interpreter?data="];
-function overpass(q){ // ask every mirror at once; first good answer wins
+var OVERPASS=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data=","https://overpass.private.coffee/api/interpreter?data=","https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="];
+function overpass(q,ms,again){ // ask every mirror at once; first good answer wins; one more round if all fail
   return new Promise(function(resolve,reject){
-    var left=OVERPASS.length, done=false, lastErr=null;
+    var left=OVERPASS.length, done=false, errs=[];
     OVERPASS.forEach(function(base){
-      getJSON(base+encodeURIComponent(q),15000).then(function(j){
-        if(!done){ done=true; resolve(j); }
+      getJSON(base+encodeURIComponent(q),ms||15000).then(function(j){
+        if(!done&&j&&Array.isArray(j.elements)){ done=true; resolve(j); } else if(!done&&--left===0){ fail(); }
       }).catch(function(e){
-        lastErr=e; if(--left===0&&!done) reject(lastErr);
+        errs.push((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed");
+        if(--left===0&&!done) fail();
       });
     });
+    function fail(){
+      if(done) return;
+      if(!again){ setTimeout(function(){ overpass(q,ms,true).then(resolve,reject); },2500); return; }
+      var u={}; errs.forEach(function(x){ u[x]=1; }); reject(new Error("all "+OVERPASS.length+" map-data servers failed: "+Object.keys(u).join(", ")));
+    }
   });
 }
 function findWater(lat,lon,r){
@@ -1046,8 +1120,9 @@ function campBlock(){
     rows+='<div class="kv"><span>'+dow(T[k])+' '+fmtHr(T[k])+'</span><span>'+Math.round(H.temperature_2m[k])+'\u00B0 (feels '+Math.round(H.apparent_temperature[k])+'\u00B0) \u2022 '+Math.round(H.wind_speed_10m[k])+'/'+Math.round(H.wind_gusts_10m[k])+' mph \u2022 '+Math.round(H.precipitation_probability[k]||0)+'% rain</span></div>';
   }
   h+=rows+'<div class="dim small" style="margin-top:6px">Times are local to this spot. Wind shown as sustained/gust.</div>';
-  h+='<h4>Campsites in the map view</h4>';
-  if(!S.layers.camps) h+='<div class="msg">Turn on Campsites in the Map menu, then zoom in to see mapped campgrounds here.</div>';
+  h+='<h4>Campgrounds</h4><button class="btn" id="campnear" style="margin-bottom:8px">Find campgrounds within 25 miles of this pin</button>';
+  if(S.campSrc&&(S.campSrc.osm||S.campSrc.odnr)) h+='<div class="dim small" style="margin-bottom:6px">OpenStreetMap: '+esc(S.campSrc.osm||"\u2026")+' \u2022 Ohio DNR: '+esc(S.campSrc.odnr||"\u2026")+'</div>';
+  if(!S.layers.camps&&!S.camps.length) h+='<div class="msg">Tap the button to search around the pin, or turn on Campsites in the Map menu to see what is in the map view.</div>';
   else {
     if(S.campMsg) h+='<div class="msg">'+esc(S.campMsg)+'</div>';
     var list=S.camps.map(function(c){return {c:c,d:hav(S.pt.lat,S.pt.lon,c.lat,c.lon)};}).sort(function(a,b){return a.d-b.d;}).slice(0,20);
@@ -1056,9 +1131,10 @@ function campBlock(){
       if(t.fee) bits.push("Fee: "+t.fee); if(t.tents) bits.push("Tents: "+t.tents); if(t.caravans) bits.push("RVs: "+t.caravans); if(t.backcountry) bits.push("Backcountry: "+t.backcountry);
       if(t.operator) bits.push(t.operator);
       var web=t.website&&/^https?:\/\//i.test(t.website)?' <a href="'+esc(t.website)+'" target="_blank" rel="noopener">Website</a>':'';
-      h+='<div class="alert" style="border-left-color:#c58cff"><b>'+esc(t.name||"Campsite")+'</b><div class="dim small">'+f1(x.d)+' mi from your pin'+(bits.length?' \u2022 '+esc(bits.join(" \u2022 ")):'')+web+'</div></div>';
+      if(t.note) bits.push(t.note);
+      h+='<div class="alert" data-cl="'+x.c.lat+','+x.c.lon+'" style="border-left-color:#c58cff;cursor:pointer"><b>'+esc(t.name||"Campsite")+'</b><div class="dim small">'+f1(x.d)+' mi from your pin'+(bits.length?' \u2022 '+esc(bits.join(" \u2022 ")):'')+web+'</div></div>';
     });
-    if(S.camps.length) h+='<div class="dim small">Map data from OpenStreetMap volunteers. Confirm that a site is open and whether it needs a reservation before you go.</div>';
+    if(S.camps.length) h+='<div class="dim small">Tap a campground to zoom the map to it. Data from OpenStreetMap volunteers and Ohio DNR. Confirm that a site is open and whether it needs a reservation before you go.</div>';
   }
   return h;
 }
@@ -1467,6 +1543,8 @@ function gaugeList(ids){
   }).join("");
 }
 body.addEventListener("click",function(e){
+  if(e.target.id==="campnear"){ loadCampsNear(); return; }
+  var cl=e.target.closest&&e.target.closest("[data-cl]"); if(cl){ var cq=cl.dataset.cl.split(","); map.setView([+cq[0],+cq[1]],14); return; }
   if(e.target.id==="fcgo"){ S.fc=null; runForecast(); return; }
   if(e.target.id==="fcre"){ S.fc=null; runForecast(true); return; }
   var el=e.target.closest&&e.target.closest("[data-g]"); if(el) selectGauge(el.dataset.g);
@@ -1713,7 +1791,7 @@ function alertsBlock(){
     h+='<div class="alert" style="border-left-color:'+alertColor(p.event)+'"><b>'+esc(p.event)+'</b><div class="small dim">'+esc(p.areaDesc||"")+'</div>'+
        '<div class="small">'+esc(p.headline||"")+'</div></div>';
   });
-  h+='<p class="dim small">Open the Weather menu and turn on Warning boxes to draw warnings for '+esc(S.state)+' on the map. Warnings issued by county or zone may not have a drawn box.</p>';
+  h+='<p class="dim small">Open the first menu at the top (Radar) and turn on Warning boxes to draw warnings for '+esc(S.state)+' on the map. Warnings issued by county or zone may not have a drawn box.</p>';
   return h;
 }
 
@@ -1896,7 +1974,7 @@ MeasBar.onAdd=function(){
 MeasBar.addTo(map);
 
 /* ---------- boot ---------- */
-map.on("moveend",loadGauges); map.on("moveend",loadCamps);
+map.on("moveend",loadGauges); map.on("moveend",loadCamps); map.on("moveend",loadAccess);
 window.addEventListener("resize",function(){map.invalidateSize();});
 try{ var sp=JSON.parse(localStorage.getItem("cw_pt")||"null"); if(sp&&isFinite(sp.lat)&&isFinite(sp.lon)){ S.pt={lat:+sp.lat,lon:+sp.lon,name:String(sp.name||"Saved spot")}; ptMarker.setLatLng([S.pt.lat,S.pt.lon]); map.setView([S.pt.lat,S.pt.lon],10); } }catch(e){}
 updateButtons(); render(); loadWeather(); loadAlertsPoint(); loadAir(); loadGauges();
