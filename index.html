@@ -96,6 +96,18 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .sbar{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:2px 0 10px}.sbar button{flex:1;min-height:40px;background:#1b2531;color:var(--dim);border:0;font-size:14px;cursor:pointer;touch-action:manipulation}.sbar button.on{background:var(--acc);color:#06121f;font-weight:600}
 .spin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 5px #000a;box-sizing:border-box;position:relative}.spin:after{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#fff}
 .spl{background:#0b1117dd!important;color:#fff!important;border:0!important;font:600 11px system-ui,sans-serif!important;padding:2px 6px!important;box-shadow:none!important}.spl:before{display:none!important}.nolbl .spl{display:none!important}
+#mstrip{position:fixed;left:8px;right:64px;bottom:calc(var(--mapb,42vh) + 26px);z-index:1400;background:#0b1117f0;border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;box-shadow:0 2px 10px #0008}
+.bigsheet #mstrip,.measing #mstrip,.picking #mstrip,#mstrip.off{display:none}
+#mstrip .mh{display:flex;align-items:center;gap:6px;margin-bottom:6px;font:600 12px system-ui,sans-serif;color:var(--dim);flex-wrap:nowrap}#mstrip .mh .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mstrip .mh button{background:#1b2531;color:var(--dim);border:1px solid var(--line);border-radius:12px;padding:5px 8px;font-size:12px;white-space:nowrap;flex:none;touch-action:manipulation}#mstrip .mh button.on{background:var(--acc);color:#06121f;border-color:var(--acc);font-weight:700}#mstrip .mh button.add{background:#1d3b5c;color:#fff}
+#mstrip .mr{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}#mstrip .none{font:12px system-ui,sans-serif;color:var(--dim);padding:6px 2px}
+.mc{flex:0 0 150px;width:150px;min-width:0;max-width:150px;overflow:hidden;background:#1b2531;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;gap:7px;align-items:center;color:var(--txt);text-align:left;touch-action:manipulation}
+.mc .ic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:2px solid #fff;flex:none;box-sizing:border-box}
+.mc .tx{min-width:0;flex:1}.mc .t{font:600 12px system-ui,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.mc .s{font:11px system-ui,sans-serif;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mc img.th{width:34px;height:34px;object-fit:cover;border-radius:6px;flex:none}
+.pic{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #000a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}.pic.c{width:24px;height:24px;font-size:13px;border-width:2px}
+.icg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.icg button{width:40px;height:40px;border-radius:10px;background:#1b2531;border:2px solid var(--line);font-size:20px;padding:0;touch-action:manipulation}.icg button.on{border-color:#ffd84d;background:#2a3646}.icg button.col{border-radius:50%;border:2px solid #fff3}.icg button.col.on{border-color:#fff;box-shadow:0 0 0 2px #ffd84d}
+#lbx{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:12px}#lbx img{max-width:100%;max-height:100%;border-radius:8px}
 #pickchip{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 122px);z-index:1500;background:#ffd84d;color:#10151c;border-radius:20px;padding:8px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap;max-width:94vw}#pickchip span{margin:0 8px 0 6px}#pickchip button{margin-left:6px;background:#10151c;color:#fff;border:0;border-radius:14px;padding:7px 12px;font-size:13px}
 #pinchip{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 122px);z-index:1500;background:#ffd84d;color:#10151c;border-radius:20px;padding:8px 8px 8px 14px;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px #0008;white-space:nowrap}#pinchip button{margin-left:10px;background:#10151c;color:#fff;border:0;border-radius:14px;padding:6px 12px;font-size:13px}
 .sppop b{display:block;margin-bottom:2px}.sppop button{margin:6px 8px 0 0;background:#1d3b5c;color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:13px}
@@ -124,7 +136,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v45 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v46 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -2348,7 +2360,7 @@ function logSave(){
   logPut(rec).then(function(){
     var i=LOG.items.map(function(x){ return x.id; }).indexOf(rec.id); if(i>=0) LOG.items[i]=rec; else LOG.items.push(rec);
     var d=new Date(ts); LOG.sel=dayKey(ts); LOG.month={y:d.getFullYear(),m:d.getMonth()};
-    logCloseForm(); render(); if(!rec.cond) logFetchCond(rec.id);
+    logCloseForm(); spRedraw(); render(); if(!rec.cond) logFetchCond(rec.id);
   }).catch(function(x){ toast("Couldn't save ("+((x&&x.message)||"storage full")+")"); });
 }
 /* backup and restore */
@@ -2381,7 +2393,7 @@ function logImport(file){
 var PICK={on:false,target:null,lat:null,lon:null,marker:null,prevMode:null,tapped:false};
 function pickStart(target){
   var E=target==="spot"?SP.edit:LOG.edit; if(!E) return;
-  PICK.on=true; PICK.target=target; PICK.lat=E.lat; PICK.lon=E.lon; PICK.tapped=false; PICK.prevMode=SH.mode;
+  rootEl.classList.add("picking"); PICK.on=true; PICK.target=target; PICK.lat=E.lat; PICK.lon=E.lon; PICK.tapped=false; PICK.prevMode=SH.mode;
   var m=$("#logm"); m.style.display="none";
   if(PICK.marker) map.removeLayer(PICK.marker);
   PICK.marker=L.marker([E.lat,E.lon],{icon:L.divIcon({className:"",html:'<div class="spin" style="background:#ffd84d"></div>',iconSize:[22,22],iconAnchor:[11,27]}),interactive:false,keyboard:false}).addTo(map);
@@ -2395,7 +2407,7 @@ function pickStart(target){
 function pickSet(lat,lon){ PICK.lat=lat; PICK.lon=lon; PICK.tapped=true; if(PICK.marker) PICK.marker.setLatLng([lat,lon]); var m=$("#pickmsg"); if(m) m.textContent=lat.toFixed(5)+", "+lon.toFixed(5); }
 function pickEnd(save){
   var E=PICK.target==="spot"?SP.edit:LOG.edit;
-  PICK.on=false; if(PICK.marker){ map.removeLayer(PICK.marker); PICK.marker=null; }
+  rootEl.classList.remove("picking"); PICK.on=false; if(PICK.marker){ map.removeLayer(PICK.marker); PICK.marker=null; }
   var c=$("#pickchip"); if(c) c.style.display="none";
   if(E&&save){ E.lat=PICK.lat; E.lon=PICK.lon; if(PICK.target==="spot") spFormLoc(); else logFormLoc(); }
   if(E){ var m=$("#logm"); m.style.display="block"; }
@@ -2403,30 +2415,35 @@ function pickEnd(save){
 }
 
 /* ---------- pinned spots (saved on this phone, many at once, each with notes and photos) ---------- */
-var SPK={fish:{n:"Fishing spot",c:"#2fb4ff"},camp:{n:"Camp",c:"#ffb454"},access:{n:"Access / parking",c:"#9b8cff"},other:{n:"Other",c:"#5ad19a"}};
+var SPK={fish:{n:"Fishing spot",c:"#2fb4ff",i:"\uD83C\uDFA3"},camp:{n:"Camp",c:"#ffb454",i:"\u26FA"},access:{n:"Access / parking",c:"#9b8cff",i:"\uD83D\uDE97"},other:{n:"Other",c:"#5ad19a",i:"\uD83D\uDCCD"}};
+var SPICONS=["\uD83C\uDFA3","\uD83D\uDC1F","\u2B50","\uD83D\uDE97","\u26FA","\uD83C\uDF09","\uD83D\uDCA7","\uD83C\uDF32","\uD83C\uDFE0","\u26A0\uFE0F","\uD83D\uDCF7","\uD83D\uDD25"];
+var SPCOLS=["#2fb4ff","#ffb454","#9b8cff","#5ad19a","#ff6b6b","#ffd84d","#e9eef5"];
+function spIcon(sp){ return sp.icon||(SPK[sp.kind]||SPK.other).i; }
+function spColor(sp){ return sp.color||(SPK[sp.kind]||SPK.other).c; }
+var MS={show:true,catches:true,urls:[],thumbs:{},tq:Promise.resolve(),t:null};
+try{ if(localStorage.getItem("cw_msshow")==="0") MS.show=false; if(localStorage.getItem("cw_mscatch")==="0") MS.catches=false; }catch(e){}
+var catchLayer=L.layerGroup().addTo(map);
 var spotLayer=L.layerGroup().addTo(map), spZoomT=null;
 function spZoom(){ var c=map.getContainer(); if(map.getZoom()<12) c.classList.add("nolbl"); else c.classList.remove("nolbl"); }
 map.on("zoomend",spZoom); spZoom();
 function spMiles(a,b,c,d){ return kmDist(a,b,c,d)*0.621371; }
 function spGoTo(sp){ map.setView([sp.lat,sp.lon],Math.max(map.getZoom(),15),{animate:true}); }
 function spUse(sp){ tapSpot(sp.lat,sp.lon); S.pt.name=sp.name; setTab("weather"); map.setView([sp.lat,sp.lon],Math.max(map.getZoom(),14)); }
-function spPopup(sp){
-  var d=document.createElement("div"); d.className="sppop";
-  d.innerHTML='<b>'+esc(sp.name)+'</b>'+(sp.notes?'<div class="small">'+esc(sp.notes.length>90?sp.notes.slice(0,90)+"\u2026":sp.notes)+'</div>':'')+((sp.photos||[]).length?'<div class="small dim">'+sp.photos.length+' photo'+(sp.photos.length===1?"":"s")+'</div>':'')+'<button data-a="open">Open</button><button data-a="use">Weather here</button>';
-  d.addEventListener("click",function(ev){ var b=ev.target.closest("button"); if(!b) return; map.closePopup();
-    if(b.dataset.a==="open"){ if(S.tab!=="log") setTab("log"); LOG.sub="s"; render(); spForm(sp.id); } else spUse(sp); });
-  return d;
-}
 function spRedraw(){
-  spotLayer.clearLayers(); if(!SP.show) return;
-  SP.items.forEach(function(sp){
-    var col=(SPK[sp.kind]||SPK.other).c;
-    var m=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:"",html:'<div class="spin" style="background:'+col+'"></div>',iconSize:[22,22],iconAnchor:[11,27],popupAnchor:[0,-26]}),keyboard:false,bubblingMouseEvents:false});
-    m.bindTooltip(sp.name||"Spot",{permanent:true,direction:"top",offset:[0,-24],className:"spl",interactive:false});
-    m.bindPopup(function(){ return spPopup(sp); },{closeButton:false,minWidth:150});
+  spotLayer.clearLayers(); catchLayer.clearLayers();
+  if(SP.show) SP.items.forEach(function(sp){
+    var m=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:"",html:'<div class="pic" style="background:'+spColor(sp)+'">'+spIcon(sp)+'</div>',iconSize:[30,30],iconAnchor:[15,15]}),keyboard:false,bubblingMouseEvents:false});
+    m.bindTooltip(sp.name||"Spot",{permanent:true,direction:"top",offset:[0,-16],className:"spl",interactive:false});
+    m.on("click",function(){ spDetail(sp.id); });
     m.addTo(spotLayer);
   });
-  spZoom();
+  if(MS.catches) LOG.items.forEach(function(e){
+    if(!isFinite(e.lat)||!isFinite(e.lon)) return;
+    var m=L.marker([e.lat,e.lon],{icon:L.divIcon({className:"",html:'<div class="pic c" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+'">'+(e.noCatch?"\u2205":"\uD83D\uDC1F")+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),keyboard:false,bubblingMouseEvents:false});
+    m.on("click",function(){ catchDetail(e.id); });
+    m.addTo(catchLayer);
+  });
+  spZoom(); msRefresh();
 }
 function spChip(){
   var c=$("#pinchip");
@@ -2441,13 +2458,13 @@ function spQuickAdd(lat,lon){
 }
 function spListHtml(){
   var q=(SP.q||"").trim().toLowerCase(), c0=S.pt, list=SP.items.map(function(sp){ return {sp:sp,d:spMiles(c0.lat,c0.lon,sp.lat,sp.lon)}; });
-  if(q) list=list.filter(function(x){ return ((x.sp.name||"")+" "+(x.sp.notes||"")+" "+(SPK[x.sp.kind]||SPK.other).n).toLowerCase().indexOf(q)>=0; });
+  if(q) list=list.filter(function(x){ return ((x.sp.name||"")+" "+(x.sp.notes||"")).toLowerCase().indexOf(q)>=0; });
   if(SP.sort==="near") list.sort(function(a,b){ return a.d-b.d; }); else if(SP.sort==="new") list.sort(function(a,b){ return b.sp.ts-a.sp.ts; }); else list.sort(function(a,b){ return (a.sp.name||"").localeCompare(b.sp.name||""); });
   if(!SP.items.length) return '<div class="msg">No spots yet. Tap the map where you want one, then tap Pin spot here. To drop several quickly, turn on Pin mode and tap the map once for each.</div>';
   if(!list.length) return '<div class="msg">No spots match that search.</div>';
   return list.map(function(x){
     var sp=x.sp, k=SPK[sp.kind]||SPK.other, ph=(sp.photos||[]).map(function(b,pi){ var u=URL.createObjectURL(b); LOG.urls.push(u); return '<img class="lgth" src="'+u+'" data-sp="photo" data-id="'+esc(sp.id)+'" data-i="'+pi+'">'; }).join("");
-    return '<div class="alert" style="border-left-color:'+k.c+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(sp.name||"Spot")+'</b><span class="dim small">'+esc(k.n)+' \u2022 '+(x.d<10?x.d.toFixed(1):Math.round(x.d))+' mi</span></div>'+
+    return '<div class="alert" style="border-left-color:'+spColor(sp)+'"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+spIcon(sp)+' '+esc(sp.name||"Spot")+'</b><span class="dim small">'+(x.d<10?x.d.toFixed(1):Math.round(x.d))+' mi</span></div>'+
       (sp.notes?'<div class="small" style="margin-top:4px;white-space:pre-wrap">'+esc(sp.notes)+'</div>':'')+(ph?'<div class="lgph">'+ph+'</div>':'')+
       '<div style="margin-top:6px"><button class="lk" data-sp="go" data-id="'+esc(sp.id)+'">Show on map</button><button class="lk" data-sp="use" data-id="'+esc(sp.id)+'">Weather here</button><button class="lk" data-sp="edit" data-id="'+esc(sp.id)+'">Edit</button></div></div>';
   }).join("");
@@ -2467,16 +2484,21 @@ function viewSpots(){
 }
 function spForm(id){
   var e=id?SP.items.filter(function(x){ return x.id===id; })[0]:null, nm=S.pt.name; if(/^(Dropped pin|My location)$/.test(nm)) nm="";
-  SP.edit={id:e?e.id:null,photos:e?(e.photos||[]).slice():[],lat:e?e.lat:S.pt.lat,lon:e?e.lon:S.pt.lon,ts:e?e.ts:Date.now()}; SP.delArm=null;
+  SP.edit={id:e?e.id:null,photos:e?(e.photos||[]).slice():[],lat:e?e.lat:S.pt.lat,lon:e?e.lon:S.pt.lon,ts:e?e.ts:Date.now(),icon:e?spIcon(e):SPICONS[0],color:e?spColor(e):SPCOLS[0],kind:e?e.kind:"fish"}; SP.delArm=null;
   var h='<div class="sheet"><h4 style="margin-top:0">'+(e?'Edit spot':'New spot')+'</h4>'+
     '<label class="lb">Name</label><input class="lin" id="spn" value="'+esc(e?e.name:nm)+'" placeholder="Spot '+(SP.items.length+1)+'" autocapitalize="words">'+
-    '<label class="lb">Type</label><select class="lin" id="spk">'+Object.keys(SPK).map(function(k){ return '<option value="'+k+'"'+((e?e.kind:"fish")===k?" selected":"")+'>'+SPK[k].n+'</option>'; }).join("")+'</select>'+
+    '<label class="lb">Icon</label><div class="icg" id="spicons"></div><label class="lb">Color</label><div class="icg" id="spcols"></div>'+
     '<label class="lb">Notes</label><textarea class="lin" id="spt" rows="4" placeholder="What fish, what depth, how to get in, what worked">'+esc(e&&e.notes||"")+'</textarea>'+
     '<div id="spph" class="lgph"></div><button class="btn" data-sm="pick" style="margin:6px 0">\uD83D\uDCF7 Add photos</button><input type="file" id="spfile" accept="image/*" multiple style="display:none">'+
     '<div class="small dim" id="sploc" style="margin:6px 0 8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sm="pin">Use map pin</button><button class="btn" data-sm="gps">Use my GPS</button></div>'+
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-sm="save" style="flex:1;background:#1d3b5c">Save</button><button class="btn" data-sm="cancel" style="flex:1">Cancel</button></div>'+
     (e?'<div style="margin-top:10px"><button class="lk" data-sm="del" style="color:var(--bad)">Delete this spot</button></div>':'')+'</div>';
-  var m=$("#logm"); m.innerHTML=h; m.style.display="block"; spFormPhotos(); spFormLoc();
+  var m=$("#logm"); m.innerHTML=h; m.style.display="block"; spFormPhotos(); spFormLoc(); spFormIcons();
+}
+function spFormIcons(){
+  var E=SP.edit; if(!E) return; var a=$("#spicons"), c=$("#spcols"); if(!a||!c) return;
+  a.innerHTML=SPICONS.map(function(i){ return '<button type="button" data-sm="icon" data-v="'+i+'" class="'+(E.icon===i?"on":"")+'">'+i+'</button>'; }).join("");
+  c.innerHTML=SPCOLS.map(function(k){ return '<button type="button" data-sm="col" data-v="'+k+'" class="col'+(E.color===k?" on":"")+'" style="background:'+k+'"></button>'; }).join("");
 }
 function spFormLoc(){ var E=SP.edit, el=$("#sploc"); if(el&&E) el.textContent="Location: "+E.lat.toFixed(5)+", "+E.lon.toFixed(5); }
 function spFormPhotos(){
@@ -2487,7 +2509,7 @@ function spFormPhotos(){
 function spClose(){ var m=$("#logm"); m.style.display="none"; m.innerHTML=""; LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[]; SP.edit=null; SP.delArm=null; }
 function spSave(){
   var E=SP.edit; if(!E) return;
-  var rec={id:E.id||spNewId(),name:($("#spn").value||"").trim()||("Spot "+(SP.items.length+(E.id?0:1))),kind:$("#spk").value,notes:($("#spt").value||"").trim(),lat:E.lat,lon:E.lon,photos:E.photos.slice(),ts:E.ts};
+  var rec={id:E.id||spNewId(),name:($("#spn").value||"").trim()||("Spot "+(SP.items.length+(E.id?0:1))),kind:E.kind||"fish",icon:E.icon,color:E.color,notes:($("#spt").value||"").trim(),lat:E.lat,lon:E.lon,photos:E.photos.slice(),ts:E.ts};
   spPut(rec).then(function(){
     var i=SP.items.map(function(x){ return x.id; }).indexOf(rec.id); if(i>=0) SP.items[i]=rec; else SP.items.push(rec);
     spClose(); spRedraw(); render();
@@ -2547,17 +2569,106 @@ $("#logm").addEventListener("change",function(ev){
 });
 $("#logm").addEventListener("click",function(ev){
   var el=ev.target.closest&&ev.target.closest("[data-sm]"); if(!el) return; var a=el.dataset.sm, E=SP.edit;
-  if(a==="cancel") return spClose();
+  if(a==="cancel") return SP.edit||PICK.on?spClose():dxClose();
   if(a==="bulkgo") return spBulkGo();
   if(!E) return;
   if(a==="pick") $("#spfile").click();
   else if(a==="rm"){ E.photos.splice(+el.dataset.i,1); spFormPhotos(); }
   else if(a==="save") spSave();
   else if(a==="pin") pickStart("spot");
+  else if(a==="icon"){ E.icon=el.dataset.v; spFormIcons(); }
+  else if(a==="col"){ E.color=el.dataset.v; spFormIcons(); }
   else if(a==="gps"){ if(!navigator.geolocation) return toast("This browser can't share your location."); navigator.geolocation.getCurrentPosition(function(p){ E.lat=p.coords.latitude; E.lon=p.coords.longitude; spFormLoc(); },function(){ toast("Couldn't get your location."); },{enableHighAccuracy:true,timeout:15000}); }
   else if(a==="del"){ if(SP.delArm!==E.id){ SP.delArm=E.id; el.textContent="Tap again to delete"; return; }
     spRemove(E.id).then(function(){ SP.items=SP.items.filter(function(x){ return x.id!==E.id; }); spClose(); spRedraw(); render(); }).catch(function(){ toast("Couldn't delete."); }); }
 });
+
+/* ---------- tap a pin or a card to read what was written ---------- */
+function dxClose(){ var m=$("#logm"); m.style.display="none"; m.innerHTML=""; LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[]; SP.edit=null; LOG.edit=null; }
+function dxPhotos(arr,kind,id){ return (arr||[]).length?'<div class="lgph">'+arr.map(function(b,i){ var u=URL.createObjectURL(b); LOG.formUrls.push(u); return '<img class="lgth" src="'+u+'" data-dx="photo" data-i="'+i+'" data-k="'+kind+'" data-id="'+esc(id)+'">'; }).join("")+'</div>':""; }
+function spDetail(id){
+  var sp=SP.items.filter(function(x){ return x.id===id; })[0]; if(!sp) return;
+  var m=$("#logm"); LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[];
+  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><div class="pic" style="background:'+spColor(sp)+';flex:none">'+spIcon(sp)+'</div><h4 style="margin:0;flex:1">'+esc(sp.name||"Spot")+'</h4></div>'+
+    (sp.notes?'<div style="white-space:pre-wrap;margin-bottom:6px">'+esc(sp.notes)+'</div>':'<div class="small dim" style="margin-bottom:6px">No notes yet.</div>')+dxPhotos(sp.photos,"s",sp.id)+
+    '<div class="small dim" style="margin-top:8px">'+sp.lat.toFixed(5)+', '+sp.lon.toFixed(5)+' \u2022 pinned '+esc(new Date(sp.ts).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-dx="edit" data-k="s" data-id="'+esc(sp.id)+'" style="flex:1;background:#1d3b5c">Edit</button><button class="btn" data-dx="use" data-k="s" data-id="'+esc(sp.id)+'" style="flex:1">Weather here</button><button class="btn" data-dx="close" style="flex:1">Close</button></div></div>';
+  m.style.display="block";
+}
+function catchDetail(id){
+  var e=LOG.items.filter(function(x){ return x.id===id; })[0]; if(!e) return;
+  var m=$("#logm"); LOG.formUrls.forEach(function(u){ URL.revokeObjectURL(u); }); LOG.formUrls=[];
+  var title=e.noCatch?"Fished, no catch":(e.qty>1?e.qty+" \u00D7 ":"")+esc(e.species||"Fish"), meta=[];
+  if(!e.noCatch){ if(e.len) meta.push(e.len+" in"); if(e.wt) meta.push(e.wt+" lb"); } if(e.lure) meta.push(esc(e.lure));
+  m.innerHTML='<div class="sheet"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="pic" style="background:'+(e.noCatch?"#8fa1b5":"#4da3ff")+';flex:none">'+(e.noCatch?"\u2205":"\uD83D\uDC1F")+'</div><h4 style="margin:0;flex:1">'+title+'</h4></div>'+
+    '<div class="small dim">'+esc(new Date(e.ts).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+(e.place?' \u2022 '+esc(e.place):'')+'</div>'+
+    (meta.length?'<div class="small" style="margin-top:4px">'+meta.join(" \u2022 ")+'</div>':'')+(e.notes?'<div style="white-space:pre-wrap;margin-top:6px">'+esc(e.notes)+'</div>':'')+dxPhotos(e.photos,"c",e.id)+(e.cond?condHtml(e):'')+
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-dx="edit" data-k="c" data-id="'+esc(e.id)+'" style="flex:1;background:#1d3b5c">Edit</button><button class="btn" data-dx="use" data-k="c" data-id="'+esc(e.id)+'" style="flex:1">Weather here</button><button class="btn" data-dx="close" style="flex:1">Close</button></div></div>';
+  m.style.display="block";
+}
+function dxLightbox(blob){
+  var u=URL.createObjectURL(blob), d=document.createElement("div"); d.id="lbx"; d.innerHTML='<img src="'+u+'">';
+  d.addEventListener("click",function(){ d.remove(); URL.revokeObjectURL(u); }); document.body.appendChild(d);
+}
+$("#logm").addEventListener("click",function(ev){
+  var el=ev.target.closest&&ev.target.closest("[data-dx]"); if(!el) return; var a=el.dataset.dx, k=el.dataset.k, id=el.dataset.id;
+  var it=k==="s"?SP.items.filter(function(x){ return x.id===id; })[0]:LOG.items.filter(function(x){ return x.id===id; })[0];
+  if(a==="close") dxClose();
+  else if(a==="photo"&&it){ var b=(it.photos||[])[+el.dataset.i]; if(b) dxLightbox(b); }
+  else if(a==="edit"&&it){ if(k==="s") spForm(id); else logOpenForm(id); }
+  else if(a==="use"&&it){ dxClose(); tapSpot(it.lat,it.lon); if(k==="s") S.pt.name=it.name; setTab("weather"); map.setView([it.lat,it.lon],Math.max(map.getZoom(),14)); }
+});
+
+/* ---------- strip of pins and catches along the bottom of the map ---------- */
+var mStrip=document.createElement("div"); mStrip.id="mstrip"; document.body.appendChild(mStrip);
+function msThumb(key,blob,imgEl){
+  if(MS.thumbs[key]){ imgEl.src=MS.thumbs[key]; return; }
+  MS.tq=MS.tq.then(function(){ return new Promise(function(res){
+    var u=URL.createObjectURL(blob), im=new Image();
+    im.onload=function(){ try{ var c=document.createElement("canvas"); c.width=c.height=64; var sc=Math.max(64/im.naturalWidth,64/im.naturalHeight); c.getContext("2d").drawImage(im,(64-im.naturalWidth*sc)/2,(64-im.naturalHeight*sc)/2,im.naturalWidth*sc,im.naturalHeight*sc); MS.thumbs[key]=c.toDataURL("image/jpeg",.7); imgEl.src=MS.thumbs[key]; }catch(x){} URL.revokeObjectURL(u); res(); };
+    im.onerror=function(){ URL.revokeObjectURL(u); res(); }; im.src=u; }); });
+}
+function msRefresh(){
+  clearTimeout(MS.t);
+  mStrip.classList.toggle("off",!MS.show);
+  var bt=document.querySelector(".pinbtn a"); if(bt) bt.classList.toggle("on",MS.show);
+  if(!MS.show) return;
+  var bd=map.getBounds(), c=map.getCenter(), its=[];
+  if(SP.show) SP.items.forEach(function(sp){ if(bd.contains([sp.lat,sp.lon])) its.push({k:"s",it:sp}); });
+  if(MS.catches) LOG.items.forEach(function(e){ if(isFinite(e.lat)&&isFinite(e.lon)&&bd.contains([e.lat,e.lon])) its.push({k:"c",it:e}); });
+  its.forEach(function(x){ x.d=kmDist(c.lat,c.lng,x.it.lat,x.it.lon); });
+  its.sort(function(a,b){ return a.d-b.d; }); var total=its.length; its=its.slice(0,40);
+  var h='<div class="mh"><span class="grow">\uD83D\uDCCD '+total+'</span><button data-ms="fs" class="'+(SP.show?"on":"")+'">Spots</button><button data-ms="fc" class="'+(MS.catches?"on":"")+'">Catches</button><button data-ms="add" class="add">+ Pin</button><button data-ms="hide">\u2715</button></div>';
+  if(!its.length) h+='<div class="none">Nothing pinned in this part of the map. Tap the map, then + Pin here.</div>';
+  else h+='<div class="mr">'+its.map(function(x){
+    var it=x.it, isS=x.k==="s", ic=isS?spIcon(it):(it.noCatch?"\u2205":"\uD83D\uDC1F"), col=isS?spColor(it):(it.noCatch?"#8fa1b5":"#4da3ff");
+    var t=isS?(it.name||"Spot"):(it.noCatch?"No catch":(it.qty>1?it.qty+" \u00D7 ":"")+(it.species||"Fish"));
+    var sub=isS?(it.notes?it.notes.replace(/\s+/g," ").slice(0,40):"Pinned spot"):new Date(it.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(it.lure?" \u2022 "+it.lure:"");
+    var ph=(it.photos||[])[0];
+    return '<button class="mc" data-ms="open" data-k="'+x.k+'" data-id="'+esc(it.id)+'"><div class="ic" style="background:'+col+'">'+ic+'</div><div class="tx"><div class="t">'+esc(t)+'</div><div class="s">'+esc(sub)+'</div></div>'+(ph?'<img class="th" data-key="'+esc(it.id+":"+ph.size)+'" alt="">':"")+'</button>';
+  }).join("")+'</div>';
+  var keep=mStrip.querySelector(".mr"), sl=keep?keep.scrollLeft:0;
+  mStrip.innerHTML=h; var row=mStrip.querySelector(".mr"); if(row) row.scrollLeft=sl;
+  mStrip.querySelectorAll("img.th").forEach(function(im){
+    var key=im.dataset.key, id=key.split(":")[0], it=SP.items.filter(function(x){ return x.id===id; })[0]||LOG.items.filter(function(x){ return x.id===id; })[0];
+    if(it&&it.photos&&it.photos[0]) msThumb(key,it.photos[0],im);
+  });
+}
+mStrip.addEventListener("click",function(ev){
+  var el=ev.target.closest("[data-ms]"); if(!el) return; var a=el.dataset.ms;
+  if(a==="open"){ var id=el.dataset.id, k=el.dataset.k, it=k==="s"?SP.items.filter(function(x){ return x.id===id; })[0]:LOG.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+    map.setView([it.lat,it.lon],Math.max(map.getZoom(),15)); if(k==="s") spDetail(id); else catchDetail(id); }
+  else if(a==="fs"){ SP.show=!SP.show; try{ localStorage.setItem("cw_spshow",SP.show?"1":"0"); }catch(e){} spRedraw(); }
+  else if(a==="fc"){ MS.catches=!MS.catches; try{ localStorage.setItem("cw_mscatch",MS.catches?"1":"0"); }catch(e){} spRedraw(); }
+  else if(a==="add") spForm(null);
+  else if(a==="hide"){ MS.show=false; try{ localStorage.setItem("cw_msshow","0"); }catch(e){} msRefresh(); }
+});
+map.on("moveend",function(){ clearTimeout(MS.t); MS.t=setTimeout(msRefresh,120); });
+var PinBtn=L.control({position:"bottomright"});
+PinBtn.onAdd=function(){
+  var d=L.DomUtil.create("div","leaflet-bar measbtn pinbtn"); d.innerHTML='<a href="#" role="button" aria-label="Show pins and catches" title="Pins" style="font-size:22px;text-decoration:none">\uD83D\uDCCD</a>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.on(d,"click",function(e){ L.DomEvent.preventDefault(e); MS.show=!MS.show; try{ localStorage.setItem("cw_msshow",MS.show?"1":"0"); }catch(x){} msRefresh(); }); return d; };
+PinBtn.addTo(map);
 body.addEventListener("click",function(ev){
   var el=ev.target.closest&&ev.target.closest("[data-lg]"); if(!el) return; var a=el.dataset.lg, id=el.dataset.id;
   if(a==="prev"||a==="next"){ var d=new Date(LOG.month.y,LOG.month.m+(a==="next"?1:-1),1); LOG.month={y:d.getFullYear(),m:d.getMonth()}; render(); }
@@ -2587,7 +2698,7 @@ $("#logm").addEventListener("click",function(ev){
   else if(a==="pin") pickStart("log");
   else if(a==="gps"){ if(!navigator.geolocation) return toast("This browser can't share your location."); navigator.geolocation.getCurrentPosition(function(p){ E.lat=p.coords.latitude; E.lon=p.coords.longitude; logFormLoc(); },function(){ toast("Couldn't get your location."); },{enableHighAccuracy:true,timeout:15000}); }
   else if(a==="del"){ if(LOG.delArm!==E.id){ LOG.delArm=E.id; el.textContent="Tap again to delete"; return; }
-    logRemove(E.id).then(function(){ LOG.items=LOG.items.filter(function(x){ return x.id!==E.id; }); logCloseForm(); render(); }).catch(function(){ toast("Couldn't delete."); }); }
+    logRemove(E.id).then(function(){ LOG.items=LOG.items.filter(function(x){ return x.id!==E.id; }); logCloseForm(); spRedraw(); render(); }).catch(function(){ toast("Couldn't delete."); }); }
 });
 
 body.addEventListener("pointermove",fcReadout); body.addEventListener("pointerdown",fcReadout); body.addEventListener("pointermove",prReadout); body.addEventListener("pointerdown",prReadout);
@@ -2765,7 +2876,7 @@ function measAdd(ll){
 function measUndo(){ if(!MEAS.pts.length) return; MEAS.pts.pop(); measLayer.removeLayer(MEAS.mk.pop()); measRedraw(); }
 function measClear(){ while(MEAS.pts.length) measUndo(); }
 function measSet(on){
-  MEAS.on=on; var b=document.querySelector(".measbtn a"), bar=$("#mbar"); if(b) b.classList.toggle("on",on); if(bar) bar.style.display=on?"block":"none";
+  MEAS.on=on; rootEl.classList.toggle("measing",on); var b=document.querySelector(".measbtn:not(.pinbtn) a"), bar=$("#mbar"); if(b) b.classList.toggle("on",on); if(bar) bar.style.display=on?"block":"none";
   document.getElementById("map").style.cursor=on?"crosshair":""; if(!on) measClear(); else measRedraw();
 }
 var MeasBtn=L.control({position:"bottomright"});
