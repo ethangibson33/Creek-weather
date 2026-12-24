@@ -15,7 +15,7 @@
 :root{--bg:#10151c;--panel:#161d27;--line:#273241;--txt:#e8eef5;--dim:#8fa1b5;--acc:#4da3ff;--ok:#5ad19a;--warn:#ffb454;--bad:#ff6b6b}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
-#map{position:fixed;inset:0 0 var(--sheet,42vh) 0;background:#0b0f14}
+#map{position:fixed;inset:0 0 var(--mapb,var(--sheet,42vh)) 0;background:#0b0f14}
 #top{position:fixed;top:0;left:0;right:0;z-index:1600;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;display:flex;gap:6px}
 .chip{flex:1 1 0;min-height:46px;border:1px solid var(--line);background:rgba(22,29,39,.95);color:var(--txt);padding:8px 6px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#06121f}
@@ -32,7 +32,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1
 #sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheet,42vh);background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;z-index:1001;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 #grab{display:flex;justify-content:center;padding:10px 0 6px;cursor:pointer;touch-action:manipulation}
 #grab{position:relative}.stlab{color:#fff;font:600 11px system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
-#gear{position:absolute;left:8px;top:0;width:44px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--dim);cursor:pointer;touch-action:manipulation}#gear.on{color:#ffd84d}
+#sheet{overflow:hidden}#grab,#tabs{touch-action:none;-webkit-user-select:none;user-select:none}#grab{padding:14px 0 12px!important}html.bigsheet #sheet{z-index:1800;padding-top:env(safe-area-inset-top);border-radius:0}html.minsheet #tabs,html.minsheet #body{display:none}
+.tab.gear{flex:0 0 46px;display:flex;align-items:center;justify-content:center;padding:0}.tab.gear.on{color:#ffd84d}
 .sset{padding:9px 0;border-bottom:1px solid #1f2a38}.sset .kv{border:0;padding:0 0 4px}.sset input[type=range]{width:100%;margin:2px 0 0}
 .seg{display:flex;gap:6px}.seg button{flex:1;background:#1b2531;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 0;font-size:14px}.seg button.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 #ver{position:absolute;right:12px;top:8px;font-size:10px;color:var(--dim);pointer-events:none}
@@ -108,12 +109,13 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><button id="gear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><span id="ver">v20 &bull; Dec 23</span></div>
+  <div id="grab"><span id="ver">v21 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
     <button class="tab" data-t="land">Land</button>
     <button class="tab" data-t="log">Log</button>
+    <button class="tab gear" data-t="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div id="body"></div>
 </div>
@@ -169,11 +171,11 @@ var BASES = [
 ];
 BASES[0].layer.addTo(map);
 /* ---------- settings (saved on this phone) ---------- */
-var PDEF={op:{radar:.7,rain:.88,sat:.7,terrain:.5,trails:.85,pub:.55,parcels:.9},gr:9,rem:false};
+var PDEF={op:{radar:.7,rain:.88,sat:.7,terrain:.5,trails:.85,pub:.55,parcels:.9},gr:9,rem:false,ls:"normal"};
 var PREF=JSON.parse(JSON.stringify(PDEF));
 try{ var _ps=JSON.parse(localStorage.getItem("cw_set")||"null");
   if(_ps){ Object.keys(PDEF.op).forEach(function(k){ var v=_ps.op&&_ps.op[k]; if(typeof v==="number"&&v>=.1&&v<=1) PREF.op[k]=v; });
-    if(_ps.gr===5||_ps.gr===7||_ps.gr===9) PREF.gr=_ps.gr; PREF.rem=!!_ps.rem; } }catch(e){}
+    if(_ps.gr===5||_ps.gr===7||_ps.gr===9) PREF.gr=_ps.gr; PREF.rem=!!_ps.rem; if(_ps.ls==="slow"||_ps.ls==="normal"||_ps.ls==="fast") PREF.ls=_ps.ls; } }catch(e){}
 function savePref(){ try{ localStorage.setItem("cw_set",JSON.stringify(PREF)); }catch(e){} }
 var MES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
 var OV = {
@@ -229,12 +231,15 @@ function startLoop(){
     return L.tileLayer(MES+"nexrad-n0q-900913-m"+m+"m/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19,zIndex:4}).addTo(map);
   });
   loopLayers.push(L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19,zIndex:4}).addTo(map));
-  loopI=0; badge.style.display="block";
-  loopTimer=setInterval(function(){
-    loopLayers.forEach(function(l,i){l.setOpacity(i===loopI?PREF.op.radar:0);});
-    badge.textContent="Radar: "+labels[loopI];
-    loopI=(loopI+1)%loopLayers.length;
-  },700);
+  loopI=0; badge.style.display="block"; loopStep(); loopTimer=setInterval(loopStep,loopMs());
+}
+var LOOPLAB=["50 min ago","40 min ago","30 min ago","20 min ago","10 min ago","5 min ago","now"];
+function loopMs(){ return PREF.ls==="slow"?1300:PREF.ls==="fast"?350:700; }
+function loopStep(){
+  if(!loopLayers.length) return;
+  loopLayers.forEach(function(l,i){l.setOpacity(i===loopI?PREF.op.radar:0);});
+  badge.textContent="Radar: "+LOOPLAB[loopI];
+  loopI=(loopI+1)%loopLayers.length;
 }
 
 /* ---------- storm tracks (NWS storm cell tracking via Iowa Mesonet) ---------- */
@@ -513,20 +518,49 @@ function toast(t){
   clearTimeout(toastT); toastT=setTimeout(function(){toastEl.style.display="none";},3500);
 }
 
-/* sheet size */
-var big=false;
-$("#grab").addEventListener("click",function(){
-  big=!big; closeMenu();
-  var tall=(window.CSS&&CSS.supports&&CSS.supports("height","1dvh"))?"78dvh":"78vh", low=(window.CSS&&CSS.supports&&CSS.supports("height","1dvh"))?"42dvh":"42vh";
-  document.documentElement.style.setProperty("--sheet",big?tall:low);
-  document.documentElement.classList.toggle("bigsheet",big);
-  setTimeout(function(){map.invalidateSize();},50);
-});
+/* sheet size: drag the handle or tab bar up for full screen, down to see only the map */
+var sheet=$("#sheet"), rootEl=document.documentElement, SH={mode:"mid",on:false,drag:false,suppress:false,v:0,inv:0};
+var sbProbe=document.createElement("div"); sbProbe.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none"; document.body.appendChild(sbProbe);
+function shDims(){ var H=window.innerHeight, sb=parseFloat(getComputedStyle(sbProbe).paddingBottom)||0, gh=($("#grab")&&$("#grab").offsetHeight)||30; return {H:H,min:Math.round(gh+2+sb),mid:Math.round(H*.42),full:H}; }
+function shApply(px,anim){
+  var d=shDims(); px=Math.max(d.min,Math.min(d.full,px));
+  sheet.style.transition=anim?"height .22s ease":"none"; $("#map").style.transition=anim?"bottom .22s ease":"none";
+  rootEl.style.setProperty("--sheet",px+"px"); rootEl.style.setProperty("--mapb",Math.min(px,d.mid)+"px");
+  rootEl.classList.toggle("bigsheet",px>=d.full-1); rootEl.classList.toggle("minsheet",px<=d.min+1);
+}
+function shSet(m){ closeMenu(); SH.mode=m; shApply(shDims()[m],true); clearTimeout(SH.t); SH.t=setTimeout(function(){ map.invalidateSize(); },270); }
+function shNearest(h){ var d=shDims(), best="min",bd=1e9; ["min","mid","full"].forEach(function(k){ var x=Math.abs(h-d[k]); if(x<bd){ bd=x; best=k; } }); return best; }
+function shDown(e){
+  if(e.pointerType==="mouse"&&e.button!==0) return;
+  SH.on=true; SH.drag=false; SH.y0=e.clientY; SH.h0=sheet.getBoundingClientRect().height; SH.start=shNearest(SH.h0); SH.ly=e.clientY; SH.lt=performance.now(); SH.v=0; SH.pid=e.pointerId; document.addEventListener("pointermove",shMove,true); document.addEventListener("pointerup",shUp,true); document.addEventListener("pointercancel",shUp,true);
+}
+function shMove(e){
+  if(!SH.on||e.pointerId!==SH.pid) return; var dy=SH.y0-e.clientY;
+  if(!SH.drag){ if(Math.abs(dy)<9) return; SH.drag=true; closeMenu(); }
+  var now=performance.now(), dt=Math.max(1,now-SH.lt); SH.v=.6*SH.v+.4*((SH.ly-e.clientY)/dt); SH.ly=e.clientY; SH.lt=now;
+  shApply(SH.h0+dy,false);
+  if(now-SH.inv>140){ SH.inv=now; map.invalidateSize(false); }
+  e.preventDefault();
+}
+function shUp(e){
+  if(!SH.on||e.pointerId!==SH.pid) return; SH.on=false;
+  document.removeEventListener("pointermove",shMove,true); document.removeEventListener("pointerup",shUp,true); document.removeEventListener("pointercancel",shUp,true);
+  if(!SH.drag) return;
+  var order=["min","mid","full"], cur=sheet.getBoundingClientRect().height, si=order.indexOf(SH.start), t;
+  if(SH.v>.45) t=order[Math.min(2,si+1)]; else if(SH.v<-.45) t=order[Math.max(0,si-1)]; else t=shNearest(cur);
+  SH.suppress=true; setTimeout(function(){ SH.suppress=false; },350); shSet(t);
+}
+["#grab","#tabs"].forEach(function(q){ $(q).addEventListener("pointerdown",shDown); });
+sheet.addEventListener("click",function(e){ if(SH.suppress){ e.stopPropagation(); e.preventDefault(); } },true);
+$("#grab").addEventListener("click",function(){ shSet(SH.mode==="min"?"mid":SH.mode==="mid"?"full":"mid"); });
+window.addEventListener("resize",function(){ shApply(shDims()[SH.mode],false); setTimeout(function(){ map.invalidateSize(); },60); });
+shApply(shDims().mid,false);
 
 /* ---------- tabs / mode ---------- */
 $$(".tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.t);});});
 function setTab(t){
-  S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);}); var gb=$("#gear"); if(gb) gb.classList.toggle("on",t==="settings");
+  if(t==="settings"&&S.tab!=="settings") S.prevTab=S.tab;
+  S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);});
   if(t!=="land" && S.land){ landReq++; S.land=null; landLayer.clearLayers(); }
   if(t==="land" && S.landPending){ var lq=S.landPending; S.landPending=null; queryLand(lq.lat,lq.lon); }
   if(t==="water" && S.shedPending && !S.selGauge){ var q=S.shedPending; S.shedPending=null; delineate(q.lat,q.lon); return; }
@@ -2062,7 +2096,8 @@ function viewSettings(){
   h+='<div class="dim small">Saved on this phone. A lower number lets more of the map show through.</div>';
   h+='<h4>Map layer transparency</h4>';
   OPLAB.forEach(function(r){ var v=Math.round(PREF.op[r[0]]*100);
-    h+='<div class="sset"><div class="kv"><span>'+r[1]+' <span class="dim small">'+r[2]+'</span></span><b data-ov="'+r[0]+'">'+v+'%</b></div><input type="range" min="10" max="100" step="5" value="'+v+'" data-op="'+r[0]+'" aria-label="'+r[1]+' opacity"></div>'; });
+    h+='<div class="sset"><div class="kv"><span>'+r[1]+'<br><span class="dim small">'+r[2]+'</span></span><b data-ov="'+r[0]+'">'+v+'%</b></div><input type="range" min="10" max="100" step="5" value="'+v+'" data-op="'+r[0]+'" aria-label="'+r[1]+' opacity"></div>'; });
+  h+='<h4>Radar loop speed</h4><div class="seg" id="lspd"><button data-ls="slow"'+(PREF.ls==="slow"?' class="on"':'')+'>Slow</button><button data-ls="normal"'+(PREF.ls==="normal"?' class="on"':'')+'>Normal</button><button data-ls="fast"'+(PREF.ls==="fast"?' class="on"':'')+'>Fast</button></div><div class="dim small" style="margin-top:6px">Pick Radar loop in the top menu to see it. Changes apply right away.</div>';
   h+='<h4>Stream gauge dots</h4><div class="seg" id="gsz"><button data-gr="5"'+(PREF.gr===5?' class="on"':'')+'>Small</button><button data-gr="7"'+(PREF.gr===7?' class="on"':'')+'>Medium</button><button data-gr="9"'+(PREF.gr===9?' class="on"':'')+'>Large</button></div>';
   h+='<h4>Layers</h4><div class="seg" id="remset"><button data-rem="0"'+(!PREF.rem?' class="on"':'')+'>Start fresh each time</button><button data-rem="1"'+(PREF.rem?' class="on"':'')+'>Remember my layers</button></div><div class="dim small" style="margin-top:6px">Remembering keeps the radar, map style and other layers you turned on the next time you open the site.</div>';
   h+='<div style="margin-top:14px"><button class="btn" id="setreset" type="button">Reset settings to default</button></div>';
@@ -2071,12 +2106,12 @@ function viewSettings(){
 function bindSettings(){
   body.querySelectorAll("input[data-op]").forEach(function(r){ r.addEventListener("input",function(){
     var k=r.dataset.op; PREF.op[k]=(+r.value)/100; var lab=body.querySelector('[data-ov="'+k+'"]'); if(lab) lab.textContent=r.value+"%"; applyOpacity(); savePref(); }); });
+  var ls=$("#lspd"); if(ls) ls.addEventListener("click",function(e){ var b=e.target.closest("[data-ls]"); if(!b) return; PREF.ls=b.dataset.ls; savePref(); if(loopTimer){ clearInterval(loopTimer); loopTimer=setInterval(loopStep,loopMs()); } ls.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); });
   var gs=$("#gsz"); if(gs) gs.addEventListener("click",function(e){ var b=e.target.closest("[data-gr]"); if(!b) return; PREF.gr=+b.dataset.gr; savePref(); drawGauges(); gs.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); });
   var rs=$("#remset"); if(rs) rs.addEventListener("click",function(e){ var b=e.target.closest("[data-rem]"); if(!b) return; PREF.rem=b.dataset.rem==="1"; savePref(); if(PREF.rem) saveLayers(); else { try{ localStorage.removeItem("cw_layers"); }catch(x){} } rs.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); });
   var rb=$("#setreset"); if(rb) rb.addEventListener("click",function(){ PREF=JSON.parse(JSON.stringify(PDEF)); savePref(); try{ localStorage.removeItem("cw_layers"); }catch(x){} applyOpacity(); drawGauges(); render(); toast("Settings reset."); });
   var bk=$("#setback"); if(bk) bk.addEventListener("click",function(){ setTab(S.prevTab&&S.prevTab!=="settings"?S.prevTab:"weather"); });
 }
-$("#gear").addEventListener("click",function(e){ e.stopPropagation(); if(S.tab==="settings") setTab(S.prevTab&&S.prevTab!=="settings"?S.prevTab:"weather"); else { S.prevTab=S.tab; setTab("settings"); } });
 function saveLayers(){ if(!PREF.rem) return; try{ localStorage.setItem("cw_layers",JSON.stringify({l:S.layers,b:S.base})); }catch(e){} }
 function restoreLayers(){
   if(!PREF.rem) return; var sv=null; try{ sv=JSON.parse(localStorage.getItem("cw_layers")||"null"); }catch(e){} if(!sv||!sv.l) return;
