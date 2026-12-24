@@ -94,7 +94,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v11 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v12 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="now">Now</button>
     <button class="tab" data-t="rain">Rain</button>
@@ -1293,12 +1293,24 @@ function runForecast(force){
   ];
   var ivFails=[], chunks=[];
   if(!cal){
-    var endLong=nowMs-93*DAY, s0=nowMs-730*DAY;
-    for(;s0<endLong;s0+=90*DAY) chunks.push([s0,Math.min(s0+89*DAY,endLong)]); // USGS refuses instantaneous requests longer than about 120 days (HTTP 403)
-    var getChunk=function(c,tries){ return getJSON(ivUrl(ymd(c[0]),ymd(c[1]),"00060"),120000).then(addIV).catch(function(e){
-      if(tries>0) return new Promise(function(r){ setTimeout(r,1500); }).then(function(){ return getChunk(c,tries-1); });
+    var endLong=nowMs-93*DAY, s0=Math.floor((nowMs-730*DAY)/(90*DAY))*90*DAY, done=0;
+    for(;s0<endLong;s0+=90*DAY) chunks.push([s0,Math.min(s0+90*DAY-1,endLong),s0+90*DAY<=endLong]); // 90-day pieces on a fixed calendar grid so finished ones can be kept (USGS refuses bigger requests)
+    var ckey=function(c){ return "cw_ch_"+id+"_"+ymd(c[0]); };
+    var fillChunk=function(a,v){ for(var k=0;k<v.length;k++){ if(v[k]<0) continue; var ix=a+k-H0; if(ix>=0&&ix<N){ sumQ[ix]+=v[k]; cntQ[ix]++; } } };
+    var packChunk=function(j){ var m={},lo2=1e12,hi2=0; ((j&&j.value&&j.value.timeSeries)||[]).forEach(function(t){ if(t.variable.variableCode[0].value!=="00060") return;
+      ((t.values[0]&&t.values[0].value)||[]).forEach(function(x){ var v=parseFloat(x.value); if(!isFinite(v)||v<=-999) return; var h=Math.floor(Date.parse(x.dateTime)/3.6e6); var o=m[h]||(m[h]=[0,0]); o[0]+=v; o[1]++; if(h<lo2) lo2=h; if(h>hi2) hi2=h; }); });
+      if(hi2<lo2) return {a:0,v:[]}; var v=[]; for(var h=lo2;h<=hi2;h++) v.push(m[h]?Math.round(m[h][0]/m[h][1]*100)/100:-1); return {a:lo2,v:v}; };
+    var pause=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+    var getChunk=function(c,tries){ return getJSON(ivUrl(ymd(c[0]),ymd(c[1]),"00060"),120000).then(function(j){ var pk=packChunk(j); fillChunk(pk.a,pk.v); if(c[2]){ try{ localStorage.setItem(ckey(c),JSON.stringify(pk)); }catch(e){} } }).catch(function(e){
+      if(tries>0) return pause([30000,15000,6000][tries-1]||6000).then(function(){ return getChunk(c,tries-1); });
       ivFails.push((e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed"); }); };
-    jobs.push(Promise.all([0,1].map(function(l){ var p=Promise.resolve(); chunks.forEach(function(c,i){ if(i%2===l) p=p.then(function(){ return getChunk(c,2); }); }); return p; })));
+    var lane=pause(2500);
+    chunks.forEach(function(c){ lane=lane.then(function(){
+      var hit=null; try{ hit=JSON.parse(localStorage.getItem(ckey(c))); }catch(e){}
+      if(c[2]&&hit&&hit.v&&hit.v.length){ fillChunk(hit.a,hit.v); done++; return; }
+      setBusy("Downloading creek history from USGS ("+(done+1)+" of "+chunks.length+"). This can take a minute\u2026");
+      return getChunk(c,3).then(function(){ done++; return pause(1500); }); }); });
+    jobs.push(lane);
     jobs.push(getJSON("https://archive-api.open-meteo.com/v1/archive?latitude="+la+"&longitude="+lo+"&start_date="+ymd(nowMs-730*DAY)+"&end_date="+ymd(nowMs-6*DAY)+omH,90000).then(function(j){ addOM(j,arR,arRc,arT,arTc); }));
   }
   Promise.all(jobs).then(async function(){
@@ -1314,7 +1326,7 @@ function runForecast(force){
     for(i=nowIdx+1+avail;i<N;i++) rain[i]=0;
     var K=Math.min(48,avail); if(K<24) throw new Error("the rain forecast wasn't available");
     var first=0; while(first<=nowIdx&&!(qo[first]>=0)) first++;
-    if(valid<(cal?600:4000)) throw new Error("couldn't get enough hourly flow history for this gauge. "+(ivFails.length?ivFails.length+" of "+chunks.length+" history requests to USGS failed ("+ivFails[0]+")":"USGS only returned about "+Math.round(valid/24)+" days of hourly flow for it"));
+    if(valid<(cal?600:4000)) throw new Error("couldn't get enough hourly flow history for this gauge. "+(ivFails.length?ivFails.length+" of "+chunks.length+" history requests to USGS failed ("+ivFails[0]+"). The ones that worked are saved, so press Try again and it will only ask for the rest":"USGS only returned about "+Math.round(valid/24)+" days of hourly flow for it"));
     var ctx={rain:rain,temp:temp,qo:qo,q0:qo[first],first:first,nowIdx:nowIdx,H0:H0};
     if(!cal){
       cal=await hmCalibrate(ctx,function(t){ if(tok===fcReq){ S.fc.busy=t; render(); } });
