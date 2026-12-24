@@ -117,7 +117,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v29 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v31 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -640,7 +640,7 @@ function loadWeather(){
 }
 function loadExt(){
   var mine=S.pt; S.ext=null; S.extErr=null; S.extScroll=null;
-  var url=OM+"latitude="+S.pt.lat.toFixed(4)+"&longitude="+S.pt.lon.toFixed(4)+"&current=temperature_2m&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m"+
+  var url=OM+"latitude="+S.pt.lat.toFixed(4)+"&longitude="+S.pt.lon.toFixed(4)+"&current=temperature_2m&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m"+
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=16&past_days=1"+OM_COMMON;
   getJSON(url,30000).then(function(j){ if(S.pt!==mine) return; S.ext=j; render(); }).catch(function(e){ if(S.pt===mine){ S.extErr=e.message; render(); } });
 }
@@ -1144,13 +1144,13 @@ function dayRead(k){
   var svg=document.querySelector("svg.dg"); if(!svg||!S.ext||!XD) return;
   k=Math.max(0,Math.min(23,k)); var E=S.ext, ix=XD.a+k; if(ix>=E.hourly.time.length) return;
   var tp=E.hourly.temperature_2m[ix], rn=E.hourly.precipitation[ix]||0, wd=E.hourly.wind_speed_10m[ix], t=E.hourly.time[ix],
-    fl=E.hourly.apparent_temperature?E.hourly.apparent_temperature[ix]:null, gu=E.hourly.wind_gusts_10m?E.hourly.wind_gusts_10m[ix]:null, pc=E.hourly.precipitation_probability?E.hourly.precipitation_probability[ix]:null;
+    fl=E.hourly.apparent_temperature?E.hourly.apparent_temperature[ix]:null, gu=E.hourly.wind_gusts_10m?E.hourly.wind_gusts_10m[ix]:null, pc=E.hourly.precipitation_probability?E.hourly.precipitation_probability[ix]:null, wdir=E.hourly.wind_direction_10m?E.hourly.wind_direction_10m[ix]:null;
   var rd=document.getElementById("dread"), x=XD.L+(k+.5)/24*(XD.W-XD.L-XD.R), nI=nowIndex(E);
   var cl=svg.querySelector(".dgc"), dt=svg.querySelector(".dgd"); cl.setAttribute("x1",x); cl.setAttribute("x2",x);
   S.xdK=k; S.xdSel=XD.sel;
   if(tp==null){ if(rd) rd.textContent="No data for this hour"; dt.setAttribute("cx",-9); return; }
   dt.setAttribute("cx",x); dt.setAttribute("cy",XD.T0+(1-(tp-XD.lo)/(XD.hi-XD.lo))*(XD.B-XD.T0));
-  if(rd) rd.innerHTML='<b style="color:var(--txt);font-size:20px">'+Math.round(tp)+'\u00B0F</b>'+(fl!=null?' <span style="color:var(--txt)">feels '+Math.round(fl)+'\u00B0</span>':'')+' &nbsp;'+dow(t)+' '+fmtHr(t)+(ix>nI?' (forecast)':ix<nI?' (past)':' (now)')+'<br>wind '+Math.round(wd)+(gu!=null?', gusts '+Math.round(gu):'')+' mph \u2022 '+(pc!=null?pc+'% chance \u2022 ':'')+(rn>=0.005?'rain '+f2(rn)+' in':'no rain');
+  if(rd) rd.innerHTML='<b style="color:var(--txt);font-size:20px">'+Math.round(tp)+'\u00B0F</b>'+(fl!=null?' <span style="color:var(--txt)">feels '+Math.round(fl)+'\u00B0</span>':'')+' &nbsp;'+dow(t)+' '+fmtHr(t)+(ix>nI?' (forecast)':ix<nI?' (past)':' (now)')+'<br>wind '+(wdir!=null?'from the '+compass(wdir)+' ':'')+Math.round(wd)+(gu!=null?', gusts '+Math.round(gu):'')+' mph \u2022 '+(pc!=null?pc+'% chance \u2022 ':'')+(rn>=0.005?'rain '+f2(rn)+' in':'no rain');
 }
 (function(){
   var active=null;
@@ -1340,7 +1340,7 @@ function viewWater(){
       var sp=spark(S.gaugeHist["00065"],"Stage","ft","Gage height")+spark(S.gaugeHist["00060"],"Flow","ft\u00B3/s","Discharge")+spark(S.gaugeHist["00010"],"Water temperature","\u00B0F","Water temp");
       h+=sp||'<div class="msg" style="margin-top:8px">No data for this gauge over '+rangeInfo()[4]+'. Try a shorter range.</div>';
     }
-    h+=forecastHtml(g)+'<p><button class="btn" id="back">Back to gauge list</button></p>';
+    h+=forecastHtml(g)+wtHtml(g)+'<p><button class="btn" id="back">Back to gauge list</button></p>';
   } else {
     var ids=Object.keys(S.gauges);
     if(S.gaugeMsg) h+='<div class="msg">'+esc(S.gaugeMsg)+'</div>';
@@ -1637,6 +1637,143 @@ function fcChart(res){
     '<circle cx="'+f1(X(0))+'" cy="'+f1(Y(res.q0))+'" r="2.8" fill="#fff"/>'+
     '<line id="fccur" x1="-9" x2="-9" y1="'+T0+'" y2="'+RB+'" stroke="#fff" stroke-width="1" opacity=".8"/><g id="fctip" style="display:none;pointer-events:none"><rect id="fctipr" rx="5" ry="5" fill="#0b1118" fill-opacity=".94" stroke="#4a5a6d" stroke-width=".8"/><text id="fctip1" fill="#9fb0c3" font-size="9.5"></text><text id="fctip2" fill="#fff" font-size="11" font-weight="700"></text><text id="fctip3" fill="#9fb0c3" font-size="9"></text></g></svg>';
 }
+/* ---------- water temperature outlook (learned from this gauge's own history) ---------- */
+var wtReq=0, WTD=null;
+function wtSolve(A,b){
+  var n=b.length,i,j,k; for(i=0;i<n;i++){ var p=i; for(j=i+1;j<n;j++) if(Math.abs(A[j][i])>Math.abs(A[p][i])) p=j; var t=A[i];A[i]=A[p];A[p]=t; var tb=b[i];b[i]=b[p];b[p]=tb;
+    if(Math.abs(A[i][i])<1e-12) return null;
+    for(j=i+1;j<n;j++){ var f=A[j][i]/A[i][i]; for(k=i;k<n;k++) A[j][k]-=f*A[i][k]; b[j]-=f*b[i]; } }
+  var x=new Array(n); for(i=n-1;i>=0;i--){ var s=b[i]; for(j=i+1;j<n;j++) s-=A[i][j]*x[j]; x[i]=s/A[i][i]; } return x;
+}
+function wtFeat(Tw,Ta0,Ta1,R1,lq,doy){ var x1=Ta1-Tw, x2=Ta0-Tw, w=2*Math.PI*doy/365.25; return [1,x1,x2,R1/10,R1/10*x1/10,lq*x1,Math.sin(w),Math.cos(w)]; }
+function wtStep(co,Tw,Ta0,Ta1,R1,lq,doy){ var f=wtFeat(Tw,Ta0,Ta1,R1,lq,doy), d=0,i; for(i=0;i<f.length;i++) d+=co[i]*f[i]; return Math.max(32,Tw+d); }
+function wtFit(rows){ // rows: {f:[..], y}
+  var n=8, A=[],b=[],i,j,r; for(i=0;i<n;i++){ A.push(new Array(n).fill(0)); b.push(0); }
+  rows.forEach(function(r0){ for(i=0;i<n;i++){ b[i]+=r0.f[i]*r0.y; for(j=0;j<n;j++) A[i][j]+=r0.f[i]*r0.f[j]; } });
+  for(i=1;i<n;i++) A[i][i]+=0.002*rows.length;
+  return wtSolve(A,b);
+}
+function wtLoadCal(id){ try{ var c=JSON.parse(localStorage.getItem("cw_wtcal_"+id)||"null"); if(c&&c.co&&Date.now()-c.at<21*864e5) return c; }catch(e){} return null; }
+function runWT(force){
+  var id=S.selGauge, g=S.gauges[id]; if(!g||!g.w) return;
+  var tok=++wtReq, cal=force?null:wtLoadCal(id), now=Date.now(), DAY=864e5;
+  function setBusy(t){ if(tok===wtReq){ S.wt={gid:id,busy:t}; render(); } }
+  setBusy(cal?"Getting the weather forecast\u2026":"Learning how this creek\u2019s temperature follows the weather. The first time takes about 20 seconds\u2026");
+  function ymd(ms){ return new Date(ms).toISOString().slice(0,10); }
+  var today=new Date().toLocaleDateString("en-CA"), tw={}, qd={}, ta={}, rn={};
+  function addDV(j){
+    var st={}; ((j&&j.value&&j.value.timeSeries)||[]).forEach(function(t){
+      var code=t.variable.variableCode[0].value, op=t.variable.options&&t.variable.options.option&&t.variable.options.option[0], sc=(op&&op.optionCode)||"00003", m=st[code]||(st[code]={});
+      var mm=m[sc]||(m[sc]={}); ((t.values[0]&&t.values[0].value)||[]).forEach(function(x){ var v=parseFloat(x.value); if(!isFinite(v)||v<=-999) return; mm[x.dateTime.slice(0,10)]=v; }); });
+    var T=st["00010"]||{}, Q=st["00060"]||{}, d;
+    var mean=T["00003"]; if(!mean&&T["00001"]&&T["00002"]){ mean={}; for(d in T["00001"]) if(T["00002"][d]!=null) mean[d]=(T["00001"][d]+T["00002"][d])/2; }
+    if(mean) for(d in mean) tw[d]=mean[d]*9/5+32; var qm=Q["00003"]; if(qm) for(d in qm) qd[d]=qm[d];
+  }
+  function addOMd(j){ var h=j&&j.daily; if(!h) return; h.time.forEach(function(d,i){ if(h.temperature_2m_mean[i]!=null) ta[d]=h.temperature_2m_mean[i]; if(h.precipitation_sum[i]!=null) rn[d]=h.precipitation_sum[i]; }); }
+  var dvUrl=function(a,b){ return "https://waterservices.usgs.gov/nwis/dv/?format=json&sites="+encodeURIComponent(id)+"&parameterCd=00010,00060&statCd=00001,00002,00003&startDT="+a+"&endDT="+b; };
+  var omd="&daily=temperature_2m_mean,precipitation_sum&temperature_unit=fahrenheit&precipitation_unit=mm&timezone=auto";
+  var la=g.lat.toFixed(3), lo=g.lon.toFixed(3);
+  var jobs=[
+    getJSON(dvUrl(ymd(now-25*DAY),ymd(now)),45000).then(addDV),
+    getJSON("https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+omd+"&past_days=14&forecast_days=16",45000).then(addOMd)
+  ];
+  var hist={tw:{},q:{}};
+  if(!cal){
+    jobs.push(getJSON(dvUrl(ymd(now-730*DAY),ymd(now-26*DAY)),90000).then(function(j){ var a0=tw,b0=qd; tw={}; qd={}; addDV(j); hist.tw=tw; hist.q=qd; tw=a0; qd=b0; }));
+    jobs.push(getJSON("https://archive-api.open-meteo.com/v1/archive?latitude="+la+"&longitude="+lo+"&start_date="+ymd(now-730*DAY)+"&end_date="+ymd(now-6*DAY)+omd,90000).then(function(j){ var a0=ta,b0=rn; ta={}; rn={}; addOMd(j); hist.ta=ta; hist.rn=rn; ta=a0; rn=b0; }));
+  }
+  Promise.all(jobs).then(function(){
+    if(tok!==wtReq) return;
+    var d, c2=cal;
+    if(!c2){
+      var T2=Object.assign({},hist.tw,tw), Q2=Object.assign({},hist.q,qd), A2=Object.assign({},hist.ta||{},ta), R2=Object.assign({},hist.rn||{},rn);
+      var days=Object.keys(T2).sort(), lq=[]; for(d in Q2) if(Q2[d]>0) lq.push(Math.log(Q2[d]));
+      var mu=lq.length?lq.reduce(function(a,b){return a+b;},0)/lq.length:0, sd=lq.length>10?Math.sqrt(lq.reduce(function(a,b){return a+(b-mu)*(b-mu);},0)/lq.length):1; if(sd<0.05) sd=1;
+      function LQ(d){ return Q2[d]>0?(Math.log(Q2[d])-mu)/sd:0; }
+      function addD(d0,n){ return ymd(Date.parse(d0+"T12:00:00Z")+n*DAY); }
+      function doy(d0){ var t=Date.parse(d0+"T12:00:00Z"), y=new Date(t).getUTCFullYear(); return Math.floor((t-Date.UTC(y,0,0))/DAY); }
+      var rows=[]; days.forEach(function(d0){ var d1=addD(d0,1); if(T2[d1]==null||A2[d0]==null||A2[d1]==null||R2[d1]==null) return;
+        rows.push({d:d0,f:wtFeat(T2[d0],A2[d0],A2[d1],R2[d1],LQ(d0),doy(d1)),y:T2[d1]-T2[d0]}); });
+      if(rows.length<200) throw new Error("this gauge doesn\u2019t have enough daily water temperature history (found "+rows.length+" usable days, need about 200)");
+      var nTr=Math.floor(rows.length*0.75), co0=wtFit(rows.slice(0,nTr)); if(!co0) throw new Error("couldn\u2019t fit the model");
+      function simErr(co,t0,Lmax){ var out=[],Tw=T2[t0],dd=t0,l; for(l=1;l<=Lmax;l++){ var d1=addD(dd,1); if(A2[dd]==null||A2[d1]==null||R2[d1]==null||T2[d1]==null) break; Tw=wtStep(co,Tw,A2[dd],A2[d1],R2[d1],LQ(t0),doy(d1)); out.push([Tw,T2[d1],T2[t0]]); dd=d1; } return out; }
+      var sq=[],ab=[],pb=[],ct=[],L15=15,l; for(l=0;l<L15;l++){ sq.push(0); ab.push(0); pb.push(0); ct.push(0); }
+      for(var ri=nTr;ri<rows.length;ri+=2){ var o=simErr(co0,rows[ri].d,L15); o.forEach(function(x,i){ var e=x[0]-x[1]; sq[i]+=e*e; ab[i]+=Math.abs(e); pb[i]+=Math.abs(x[2]-x[1]); ct[i]++; }); }
+      var sig=[],mae=[],pers=[],last=1; for(l=0;l<L15;l++){ if(ct[l]>=8){ last=Math.max(last*0.999,Math.sqrt(sq[l]/ct[l])); sig.push(last); mae.push(ab[l]/ct[l]); pers.push(pb[l]/ct[l]); } else { sig.push(last); mae.push(mae.length?mae[mae.length-1]:last); pers.push(pers.length?pers[pers.length-1]:last); } }
+      var co=wtFit(rows); if(!co) throw new Error("couldn\u2019t fit the model");
+      c2={co:co,sig:sig,mae:mae,pers:pers,mu:mu,sd:sd,nTest:rows.length-nTr,n:rows.length,at:now};
+      try{ localStorage.setItem("cw_wtcal_"+id,JSON.stringify(c2)); }catch(e){}
+    }
+    // forecast from the latest reading
+    var w0=g.w.v, ts=Date.parse(today+"T12:00:00Z"), q0=g.q&&g.q.v>0?(Math.log(g.q.v)-c2.mu)/c2.sd:0, pred=[w0], dd=today, i, Lmax=15;
+    function addD2(d0,n){ return new Date(Date.parse(d0+"T12:00:00Z")+n*DAY).toISOString().slice(0,10); }
+    var cur=w0; for(i=1;i<=Lmax;i++){ var d1=addD2(dd,1); if(ta[dd]==null||ta[d1]==null||rn[d1]==null) break;
+      var t1=Date.parse(d1+"T12:00:00Z"), y1=new Date(t1).getUTCFullYear(), dy=Math.floor((t1-Date.UTC(y1,0,0))/DAY);
+      cur=wtStep(c2.co,cur,ta[dd],ta[d1],rn[d1],q0,dy); pred.push(cur); dd=d1; }
+    if(pred.length<4) throw new Error("the weather forecast wasn\u2019t available");
+    var L=pred.length-1, dates=[],k; for(k=-14;k<=L;k++) dates.push(addD2(today,k));
+    var obs=[],air=[],rain=[]; dates.forEach(function(d,ix){ obs.push(ix<=14&&tw[d]!=null?tw[d]:null); air.push(ta[d]!=null?ta[d]:null); rain.push(rn[d]!=null?rn[d]/25.4:null); });
+    obs[14]=w0;
+    S.wt={gid:id,at:Date.now(),res:{today:today,L:L,pred:pred,sig:c2.sig,dates:dates,obs:obs,air:air,rain:rain,cal:c2}}; render();
+  }).catch(function(e){ if(tok!==wtReq) return; window.cwWtErr=e&&e.stack; S.wt={gid:id,err:(e&&e.name==="AbortError")?"a data service took too long":(e&&e.message)||"failed"}; render(); });
+}
+function wtChart(r){
+  var W=340,H=236,L=44,R=12,T0=8,FB=150,RT=166,RB=196, nd=r.dates.length, k;
+  var vals=[]; r.obs.forEach(function(v){ if(v!=null) vals.push(v); }); for(k=0;k<=r.L;k++){ var s=r.sig[Math.max(0,k-1)]*1.28; vals.push(r.pred[k]-(k?s:0),r.pred[k]+(k?s:0)); }
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), pd=(mx-mn)*0.1+1; mn-=pd; mx+=pd;
+  function X(i){ return L+((i+.5)/nd)*(W-L-R); } function Y(v){ return T0+(1-(v-mn)/(mx-mn))*(FB-T0); }
+  var yt=niceTicks(mn,mx,4), g='';
+  yt.ticks.forEach(function(v){ var y=f1(Y(v)); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+Math.round(v)+'</text>'; });
+  if(mn<32&&mx>32){ var fy=f1(Y(32)); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+fy+'" y2="'+fy+'" stroke="#6fb6ff" stroke-dasharray="4 3" opacity=".7"/>'; }
+  r.dates.forEach(function(d,i){ var off=i-14; if(off%5===0){ var x=f1(X(i)); g+='<line x1="'+x+'" x2="'+x+'" y1="'+T0+'" y2="'+RB+'" stroke="#2a3644"/><text x="'+x+'" y="'+(RB+13)+'" text-anchor="middle">'+(off===0?'today':(+d.slice(5,7))+'/'+(+d.slice(8,10)))+'</text>'; } });
+  var seg=[],cur=[]; r.obs.forEach(function(v,i){ if(v==null){ if(cur.length) seg.push(cur); cur=[]; } else cur.push(f1(X(i))+','+f1(Y(v))); }); if(cur.length) seg.push(cur);
+  var lines=seg.map(function(s){ return '<polyline points="'+s.join(' ')+'" fill="none" stroke="#4da3ff" stroke-width="2" stroke-linejoin="round"/>'; }).join('');
+  var fm=[],up=[],dn=[]; for(k=0;k<=r.L;k++){ var sg=k?r.sig[Math.max(0,k-1)]*1.28:0, xi=f1(X(14+k)); fm.push(xi+','+f1(Y(r.pred[k]))); up.push(xi+','+f1(Y(r.pred[k]+sg))); dn.unshift(xi+','+f1(Y(r.pred[k]-sg))); }
+  var rmax=0.1; r.rain.forEach(function(v){ if(v!=null&&v>rmax) rmax=v; });
+  var bw=Math.max(2,(W-L-R)/nd*0.7), bars=''; r.rain.forEach(function(v,i){ if(v==null||v<0.005) return; var hh=Math.min(RB-RT,(v/rmax)*(RB-RT)); bars+='<rect x="'+f1(X(i)-bw/2)+'" y="'+f1(RB-hh)+'" width="'+f1(bw)+'" height="'+f1(hh)+'" fill="'+(i<=14?'#5b86b3':'#5ad19a')+'"/>'; });
+  return '<svg class="wt" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y;-webkit-user-select:none;user-select:none">'+g+
+    '<text x="10" y="'+((T0+FB)/2)+'" text-anchor="middle" transform="rotate(-90 10 '+((T0+FB)/2)+')">Water temp (\u00B0F)</text>'+
+    '<text x="'+(L+2)+'" y="'+(RT-3)+'">Rain per day (in)</text><text x="'+(L-4)+'" y="'+(RB+3)+'" text-anchor="end">0</text><text x="'+(L-4)+'" y="'+(RT+7)+'" text-anchor="end">'+f2(rmax)+'</text><line x1="'+L+'" x2="'+(W-R)+'" y1="'+RT+'" y2="'+RT+'" stroke="#2a3644"/>'+
+    '<line x1="'+L+'" x2="'+L+'" y1="'+T0+'" y2="'+RB+'" stroke="#4a5a6c"/><line x1="'+L+'" x2="'+(W-R)+'" y1="'+RB+'" y2="'+RB+'" stroke="#4a5a6c"/>'+
+    '<polygon points="'+up.concat(dn).join(' ')+'" fill="#ffb454" opacity=".18"/>'+bars+lines+'<polyline points="'+fm.join(' ')+'" fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="4 3"/>'+
+    '<line x1="'+f1(X(14))+'" x2="'+f1(X(14))+'" y1="'+T0+'" y2="'+RB+'" stroke="#fff" stroke-dasharray="2 3" opacity=".7"/>'+
+    '<line class="wtc" x1="-9" x2="-9" y1="'+T0+'" y2="'+RB+'" stroke="#fff" opacity=".85"/></svg>';
+}
+function wtHtml(g){
+  if(!g.w) return "";
+  var F=S.wt&&S.wt.gid===g.id?S.wt:null, h='<h4>Predicted water temperature, next 2 weeks</h4>';
+  if(!F) return h+'<div class="msg">Learns how this creek\u2019s water temperature follows air temperature, rain and flow, using this gauge\u2019s own daily record (up to 2 years), then runs the air and rain forecast through it. The first time takes about 20 seconds.</div><p><button class="btn" id="wtgo">Predict water temperature</button></p>';
+  if(F.busy) return h+'<div class="msg">'+esc(F.busy)+'</div>';
+  if(F.err) return h+'<div class="msg err">Couldn\'t build the prediction ('+esc(F.err)+').</div><p><button class="btn" id="wtgo">Try again</button></p>';
+  var r=F.res, L=r.L, w0=r.pred[0], k, lo=Infinity, hi=-Infinity, ik=0;
+  var sg=function(k){ return r.sig[Math.max(0,k-1)]*1.28; }, dn=function(d){ return dow(d+"T12:00")+' '+(+d.slice(5,7))+'/'+(+d.slice(8,10)); };
+  var fin=r.pred[L], ch=fin-w0, head;
+  if(Math.abs(ch)<2) head='Expected to <b>hold near '+Math.round(w0)+'\u00B0F</b> over the next '+L+' days.';
+  else head='Expected to '+(ch<0?'<b>cool</b>':'<b>warm</b>')+' from about '+Math.round(w0)+'\u00B0F now to about <b>'+Math.round(fin)+'\u00B0F</b> by '+dn(r.dates[14+L])+'.';
+  h+='<div class="msg" style="margin-bottom:8px">'+head+'</div>'+wtChart(r)+'<div id="wtread" class="small" style="min-height:34px;margin:4px 0">Drag across the chart to read any day.</div>';
+  h+='<div class="dim small" style="margin-bottom:6px">Blue: measured daily average, last 2 weeks. Dashed orange: predicted daily average. Shaded: likely range (about 8 in 10 days land inside, based on how the model did on past data). Bars: daily rain, gray-blue fell, green forecast.</div>';
+  function card(n){ n=Math.min(n,L); return '<div class="card"><b>In '+n+' day'+(n>1?'s':'')+'</b><div class="mid">'+Math.round(r.pred[n])+'\u00B0F</div><div class="dim small">'+dn(r.dates[14+n])+'<br>Range '+Math.round(r.pred[n]-sg(n))+' to '+Math.round(r.pred[n]+sg(n))+'\u00B0</div></div>'; }
+  h+='<div class="row">'+card(1)+card(3)+'</div><div class="row">'+card(7)+card(14)+'</div>';
+  var c=r.cal, txt=[1,3,7,14].filter(function(n){ return n<=c.mae.length; }).map(function(n){ return n+' day'+(n>1?'s':'')+': '+c.mae[n-1].toFixed(1)+'\u00B0 (staying flat: '+c.pers[n-1].toFixed(1)+'\u00B0)'; }).join('; ');
+  h+='<div class="small dim">Tested on the most recent '+c.nTest+' days of this gauge\'s record, which the model was not tuned on, using the weather that really happened. Typical miss: '+txt+'. A real forecast adds some air-forecast error on top, and the first day or two after a big rain can be off more.</div>';
+  if(c.mae[Math.min(2,c.mae.length-1)]>c.pers[Math.min(2,c.pers.length-1)]*0.95) h+='<div class="msg err" style="margin-top:6px">At 3 days this gauge isn\'t clearly beating a plain "it stays the same" guess, so treat the prediction as rough.</div>';
+  h+='<p><button class="btn" id="wtgo">Recalculate</button> <button class="btn" id="wtre">Re-learn from history</button></p>';
+  WTD=r; return h;
+}
+function wtRead(e,svg){
+  var r=WTD; if(!r) return; var W=340,L=44,R=12, nd=r.dates.length, b=svg.getBoundingClientRect(), px=(e.clientX-b.left)/b.width*W, i=Math.floor((px-L)/(W-L-R)*nd); i=Math.max(0,Math.min(nd-1,i));
+  var x=L+((i+.5)/nd)*(W-L-R), cl=svg.querySelector(".wtc"); cl.setAttribute("x1",x); cl.setAttribute("x2",x);
+  var d=r.dates[i], k=i-14, s=dow(d+"T12:00")+' '+(+d.slice(5,7))+'/'+(+d.slice(8,10)), rd=document.getElementById("wtread"), ar=r.air[i], rn=r.rain[i], sgv=k>0?r.sig[Math.max(0,k-1)]*1.28:0, main;
+  if(k<=0) main=r.obs[i]!=null?'<b style="color:var(--txt);font-size:18px">'+Math.round(r.obs[i])+'\u00B0F</b> water (measured'+(k===0?', latest reading':' daily average')+')':'no water reading';
+  else main='<b style="color:var(--txt);font-size:18px">'+Math.round(r.pred[k])+'\u00B0F</b> water predicted (range '+Math.round(r.pred[k]-sgv)+' to '+Math.round(r.pred[k]+sgv)+')';
+  if(rd) rd.innerHTML=main+' \u2022 '+s+'<br>air avg '+(ar!=null?Math.round(ar)+'\u00B0F':'n/a')+' \u2022 '+(rn!=null&&rn>=0.005?'rain '+f2(rn)+' in':'no rain');
+}
+(function(){
+  var active=null;
+  document.addEventListener("pointerdown",function(e){ var svg=e.target.closest&&e.target.closest("svg.wt"); if(!svg) return; active=svg; wtRead(e,svg); });
+  document.addEventListener("pointermove",function(e){ if(active) wtRead(e,active); });
+  ["pointerup","pointercancel"].forEach(function(n){ document.addEventListener(n,function(){ active=null; }); });
+})();
 function forecastHtml(g){
   if(!g.q) return "";
   var F=S.fc&&S.fc.gid===g.id?S.fc:null, h='<h4>Predicted flow, next 2 days (hour by hour)</h4>';
@@ -1699,6 +1836,8 @@ body.addEventListener("click",function(e){
   var cl=e.target.closest&&e.target.closest("[data-cl]"); if(cl){ var cq=cl.dataset.cl.split(","); map.setView([+cq[0],+cq[1]],14); return; }
   if(e.target.id==="fcgo"){ S.fc=null; runForecast(); return; }
   if(e.target.id==="fcre"){ S.fc=null; runForecast(true); return; }
+  if(e.target.id==="wtgo"){ S.wt=null; runWT(); return; }
+  if(e.target.id==="wtre"){ S.wt=null; runWT(true); return; }
   var el=e.target.closest&&e.target.closest("[data-g]"); if(el) selectGauge(el.dataset.g);
   var rg=e.target.closest&&e.target.closest("[data-r]"); if(rg){S.gaugeRange=rg.dataset.r; loadHist();}
 });
