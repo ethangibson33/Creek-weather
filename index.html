@@ -66,6 +66,7 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .mtop{display:flex;gap:6px;margin-bottom:6px}.mseg{flex:1;background:#1b2531;color:#cfd9e4;border:1px solid #3a4757;border-radius:8px;padding:6px 0;font-size:13px}.mseg.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 .mval{font-size:16px;font-weight:700}.msub{color:#9fb0c3;font-size:11px;min-height:14px}.mrow{display:flex;gap:6px;margin-top:6px}.mrow button{flex:1;background:#1b2531;color:#fff;border:1px solid #3a4757;border-radius:8px;padding:7px 0;font-size:13px}
 .mpt i{display:block;width:16px;height:16px;margin:7px;border-radius:50%;background:#ffd84d;border:2px solid #10151c;box-sizing:border-box;box-shadow:0 0 0 1px #fff}
+#prsvg,#fcsvg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .locbtn{margin-bottom:34px!important}.locbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}
 .qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
@@ -99,14 +100,11 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v15 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v16 &bull; Dec 23</span></div>
   <div id="tabs">
-    <button class="tab on" data-t="now">Now</button>
-    <button class="tab" data-t="rain">Rain</button>
+    <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
-    <button class="tab" data-t="alerts">Alerts</button>
     <button class="tab" data-t="land">Land</button>
-    <button class="tab" data-t="camp">Camp</button>
     <button class="tab" data-t="log">Log</button>
   </div>
   <div id="body"></div>
@@ -122,7 +120,7 @@ var DEFAULT = {lat:40.068, lon:-82.519, name:"Granville, OH"};
 var S = {
   pt:{lat:DEFAULT.lat, lon:DEFAULT.lon, name:DEFAULT.name},
   mode:"point",            // "point" = tap sets weather point, "shed" = tap delineates a watershed
-  tab:"now",
+  tab:"weather",
   wx:null, wxErr:null,
   alertsPt:null, alertsState:null, alertsErr:null,
   shed:null, shedRain:null, shedStep:null, shedErr:null, lastTap:null,
@@ -402,10 +400,10 @@ function hav(a,b,c,d){ // miles between two points
 }
 var loadCamps=debounce(function(){
   if(!S.layers.camps) return;
-  if(map.getZoom()<9){ S.campMsg="Zoom in to load campsites."; if(S.tab==="camp") render(); return; }
+  if(map.getZoom()<9){ S.campMsg="Zoom in to load campsites."; if(S.tab==="weather") render(); return; }
   var b=map.getBounds();
   var q='[out:json][timeout:20];nwr["tourism"="camp_site"]('+b.getSouth().toFixed(4)+','+b.getWest().toFixed(4)+','+b.getNorth().toFixed(4)+','+b.getEast().toFixed(4)+');out center tags 100;';
-  S.campMsg="Loading campsites\u2026"; if(S.tab==="camp") render();
+  S.campMsg="Loading campsites\u2026"; if(S.tab==="weather") render();
   overpass(q).then(function(j){
     S.camps=(j.elements||[]).map(function(el){
       var la=el.lat!=null?el.lat:(el.center&&el.center.lat), lo=el.lon!=null?el.lon:(el.center&&el.center.lon);
@@ -416,7 +414,7 @@ var loadCamps=debounce(function(){
     S.camps.forEach(function(c,i){
       var m=L.circleMarker([c.lat,c.lon],{radius:10,color:"#06121f",weight:1.5,fillColor:"#c58cff",fillOpacity:1});
       m.bindTooltip(c.tags.name||"Campsite");
-      m.on("click",function(ev){L.DomEvent.stopPropagation(ev);S.selCamp=c.id;setTab("camp");});
+      m.on("click",function(ev){L.DomEvent.stopPropagation(ev);S.selCamp=c.id;setTab("weather");});
       m.addTo(OV.camps);
     });
     render();
@@ -896,13 +894,10 @@ function watershedRain(g){
 var body=$("#body");
 function render(){
   var h="";
-  if(S.tab==="now") h=viewNow();
-  else if(S.tab==="rain") h=viewRain();
-  else if(S.tab==="water") h=viewWater();
+  if(S.tab==="water") h=viewWater();
   else if(S.tab==="land") h=viewLand();
-  else if(S.tab==="camp") h=viewCamp();
   else if(S.tab==="log") h=viewLog();
-  else h=viewAlerts();
+  else h=viewWeather();
   var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode();
   var ps=$("#pshed"); if(ps) ps.onclick=parcelShed;
   var rt=$("#retry"); if(rt) rt.onclick=function(){delineate(S.lastTap.lat,S.lastTap.lon);};
@@ -913,24 +908,28 @@ function render(){
   });
 }
 function ptLabel(){return esc(S.pt.name)+' <span class="dim small">'+S.pt.lat.toFixed(3)+', '+S.pt.lon.toFixed(3)+'</span>';}
-function viewNow(){
-  var h=modeBar()+'<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>'+(S.wxOffline?'<div class="msg">No signal. Showing the forecast saved '+new Date(S.wxOffline).toLocaleString()+'.</div>':'');
+function viewWeather(){
+  var h='<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>'+(S.wxOffline?'<div class="msg">No signal. Showing the forecast saved '+new Date(S.wxOffline).toLocaleString()+'.</div>':'');
+  h+=alertsBlock();
   if(S.wxErr) return h+'<div class="msg err">Couldn\'t load weather ('+esc(S.wxErr)+'). Tap the map to try again.</div>';
   if(!S.wx) return h+'<div class="msg">Loading weather\u2026</div>';
   var c=S.wx.current, i=nowIndex(S.wx), H=S.wx.hourly;
   var hi=Math.max.apply(null,H.temperature_2m.slice(i,i+24)), lo=Math.min.apply(null,H.temperature_2m.slice(i,i+24));
-  h+='<div class="row">'+
+  h+='<h4>Right now</h4><div class="row">'+
     '<div class="card"><b>Temp</b><div class="big">'+Math.round(c.temperature_2m)+'\u00B0F</div><div class="dim small">Feels '+Math.round(c.apparent_temperature)+'\u00B0 \u2022 Next 24h '+Math.round(lo)+'\u2013'+Math.round(hi)+'\u00B0</div></div>'+
     '<div class="card"><b>Wind</b><div class="big"><span class="arrow" style="transform:rotate('+(c.wind_direction_10m+180)+'deg)">\u2191</span> '+Math.round(c.wind_speed_10m)+' <span class="mid">mph</span></div>'+
     '<div class="dim small">From the '+compass(c.wind_direction_10m)+' ('+Math.round(c.wind_direction_10m)+'\u00B0) \u2022 gusts '+Math.round(c.wind_gusts_10m)+'</div></div>'+
     '</div>';
+  h+='<h4>Wind next 24h (mph)</h4>'+windStrip(H,i);
   var r=rainTotals(H.precipitation,i);
   h+='<h4>Rain at this point</h4><div class="row">'+
     '<div class="card"><b>Past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
     '<div class="card"><b>Past 48h</b><div class="mid">'+f2(r.p48)+' in</div></div>'+
     '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>';
-  h+='<h4>Wind next 24h (mph)</h4>'+windStrip(H,i);
+  h+=barChart(H.precipitation,i,"in","#4da3ff","#7fbf9a");
+  h+='<div class="small dim">Blue is past hours and green is forecast. Weather model data for the tapped point, so compare with the radar and Rain 24h layers in the Radar menu. For rain over a whole watershed, tap in the Water tab.</div>';
   h+=pressureHtml(H,i,c)+sunMoonHtml();
+  h+=campBlock();
   h+='<p class="dim small">Weather: Open-Meteo model data, not a station reading. Humidity '+Math.round(c.relative_humidity_2m)+'%.</p>';
   return h;
 }
@@ -950,6 +949,36 @@ function lineChart(vals,i,unit,dec){
     '<text x="'+pad+'" y="'+(H+11)+'">\u221248h</text><text x="'+(W-pad)+'" y="'+(H+11)+'" text-anchor="end">+48h</text>'+
     '<text x="'+(W-pad)+'" y="12" text-anchor="end">'+mx.toFixed(dec)+' / '+mn.toFixed(dec)+' '+unit+'</text></svg>';
 }
+function presChart(P,i){
+  var from=Math.max(0,i-48), to=Math.min(P.length-1,i+48), W=340,H=170,L=44,R=12,T0=10,B=140, k, mn=Infinity,mx=-Infinity, v;
+  for(k=from;k<=to;k++){ if(P[k]==null) continue; v=P[k]*0.02953; mn=Math.min(mn,v); mx=Math.max(mx,v); }
+  if(!isFinite(mn)) return ""; var pd=Math.max(0.03,(mx-mn)*0.12); mn-=pd; mx+=pd;
+  function X(k){ return L+((k-from)/Math.max(1,to-from))*(W-L-R); } function Y(v){ return T0+(1-(v-mn)/(mx-mn))*(B-T0); }
+  var yt=niceTicks(mn,mx,4), g="", T=S.wx.hourly.time;
+  yt.ticks.forEach(function(t){ var y=f1(Y(t)); g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+t.toFixed(2)+'</text>'; });
+  for(k=from;k<=to;k++){ var hh=+T[k].slice(11,13); if(hh===0||hh===12){ var x=f1(X(k)); if(hh===0) g+='<line x1="'+x+'" x2="'+x+'" y1="'+T0+'" y2="'+B+'" stroke="#2a3644"/>'; g+='<text x="'+x+'" y="'+(B+14)+'" text-anchor="middle">'+(hh===0?dow(T[k])+" "+(+T[k].slice(8,10)):"noon")+'</text>'; } }
+  var past=[],fut=[]; for(k=from;k<=to;k++){ if(P[k]==null) continue; var pt=f1(X(k))+","+f1(Y(P[k]*0.02953)); if(k<=i) past.push(pt); if(k>=i) fut.push(pt); }
+  var nx=f1(X(i));
+  return '<svg id="prsvg" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y">'+g+
+    '<polyline points="'+past.join(" ")+'" fill="none" stroke="#4da3ff" stroke-width="2"/><polyline points="'+fut.join(" ")+'" fill="none" stroke="#ff9f43" stroke-width="2" stroke-dasharray="5 4"/>'+
+    '<line x1="'+nx+'" x2="'+nx+'" y1="'+T0+'" y2="'+B+'" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/><circle cx="'+nx+'" cy="'+f1(Y(P[i]*0.02953))+'" r="3.5" fill="#fff"/>'+
+    '<line id="prcur" x1="-9" x2="-9" y1="'+T0+'" y2="'+B+'" stroke="#fff" stroke-width="1" opacity=".8"/>'+
+    '<g id="prtip" style="display:none;pointer-events:none"><rect id="prtipr" rx="5" ry="5" fill="#0b1118" fill-opacity=".94" stroke="#4a5a6d" stroke-width=".8"/><text id="prtip1" fill="#9fb0c3" font-size="9.5"></text><text id="prtip2" fill="#fff" font-size="11" font-weight="700"></text><text id="prtip3" fill="#9fb0c3" font-size="9"></text></g></svg>'+
+    '<div class="dim small">Drag across the chart to read any hour. Blue is measured model data, orange is forecast.</div>';
+}
+function prReadout(e){
+  var svg=e.target.closest&&e.target.closest("#prsvg"); if(!svg||!S.wx) return;
+  var H=S.wx.hourly, P=H.pressure_msl, i=nowIndex(S.wx), from=Math.max(0,i-48), to=Math.min(P.length-1,i+48), W=340,L=44,R=12;
+  var b=svg.getBoundingClientRect(), px=(e.clientX-b.left)/b.width*W, k=Math.round(from+((px-L)/(W-L-R))*(to-from)); k=Math.max(from,Math.min(to,k));
+  if(P[k]==null) return; var x=L+((k-from)/Math.max(1,to-from))*(W-L-R), cur=svg.querySelector("#prcur"); cur.setAttribute("x1",x); cur.setAttribute("x2",x);
+  var d3=P[k-3]!=null?(P[k]-P[k-3])*0.02953:null, tr=d3==null?"":Math.abs(d3)<0.02?"steady":(d3<0?"falling":"rising")+(Math.abs(d3)>=0.06?" fast":"");
+  var l1=dow(H.time[k])+" "+fmtHr(H.time[k])+(k>i?" (forecast)":""), l2=(P[k]*0.02953).toFixed(2)+" inHg", l3=d3==null?"":tr+" ("+(d3>=0?"+":"")+d3.toFixed(2)+" over 3 h)";
+  var t1=svg.querySelector("#prtip1"), t2=svg.querySelector("#prtip2"), t3=svg.querySelector("#prtip3"), rc=svg.querySelector("#prtipr"), tg=svg.querySelector("#prtip");
+  t1.textContent=l1; t2.textContent=l2; t3.textContent=l3;
+  var w=Math.max(t1.getComputedTextLength(),t2.getComputedTextLength(),t3.getComputedTextLength())+12, hgt=l3?42:30, bx=x>170?x-w-6:x+6, by=12; bx=Math.max(2,Math.min(W-w-2,bx));
+  rc.setAttribute("x",bx); rc.setAttribute("y",by); rc.setAttribute("width",w); rc.setAttribute("height",hgt);
+  t1.setAttribute("x",bx+6); t1.setAttribute("y",by+11); t2.setAttribute("x",bx+6); t2.setAttribute("y",by+24); t3.setAttribute("x",bx+6); t3.setAttribute("y",by+36); tg.style.display="block";
+}
 function pressureHtml(H,i,c){
   var P=H.pressure_msl; if(!P||P[i]==null) return "";
   var cur=c.pressure_msl!=null?c.pressure_msl:P[i], d3=P[i]-P[Math.max(0,i-3)], f6=P[Math.min(P.length-1,i+6)]-P[i];
@@ -959,7 +988,7 @@ function pressureHtml(H,i,c){
     '<div class="card"><b>Now</b><div class="mid">'+(cur*0.02953).toFixed(2)+' inHg</div><div class="dim small">'+Math.round(cur)+' hPa</div></div>'+
     '<div class="card"><b>Past 3 hours</b><div class="mid">'+arrow(d3)+' '+lab(d3)+'</div><div class="dim small">'+(d3>=0?"+":"")+(d3*0.02953).toFixed(2)+' inHg</div></div>'+
     '<div class="card"><b>Next 6 hours</b><div class="mid">'+arrow(f6/2)+' '+lab(f6/2)+'</div><div class="dim small">'+(f6>=0?"+":"")+(f6*0.02953).toFixed(2)+' inHg</div></div></div>'+
-    lineChart(P.map(function(v){return v==null?null:v*0.02953;}),i,"inHg",2)+
+    presChart(P,i)+
     '<div class="dim small">Many anglers watch for pressure falling ahead of a front. It\'s a rule of thumb, not a guarantee.</div>';
   return h;
 }
@@ -985,10 +1014,8 @@ function sunMoonHtml(){
   return h;
 }
 function aqiLabel(a){ return a<=50?"Good":a<=100?"Moderate":a<=150?"Unhealthy for sensitive groups":a<=200?"Unhealthy":a<=300?"Very unhealthy":"Hazardous"; }
-function viewCamp(){
-  var h='<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>';
-  if(S.wxErr) return h+'<div class="msg err">Couldn\'t load weather ('+esc(S.wxErr)+').</div>';
-  if(!S.wx) return h+'<div class="msg">Loading weather\u2026</div>';
+function campBlock(){
+  var h='';
   var H=S.wx.hourly, T=H.time, i=nowIndex(S.wx), cur=S.wx.current.time, today=cur.slice(0,10), hr=+cur.slice(11,13);
   var nd=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))+86400000).toISOString().slice(0,10);
   var t0,t1,title;
@@ -1068,18 +1095,6 @@ function shedHtml(){
   } else if(!S.shedStep && !S.shedErr){
     h+='<div class="msg">Tap a creek or river on the map. This tab outlines everything draining to that point, its area, and the rain that fell on it, and lists gauges inside it.</div>';
   }
-  return h;
-}
-function viewRain(){
-  var h='<div class="small" style="margin-bottom:8px">'+ptLabel()+'</div>';
-  if(S.wxErr) return h+'<div class="msg err">Couldn\'t load rain ('+esc(S.wxErr)+'). Tap the map to try again.</div>';
-  if(!S.wx) return h+'<div class="msg">Loading rain\u2026</div>';
-  var H=S.wx.hourly, i=nowIndex(S.wx), r=rainTotals(H.precipitation,i), c=S.wx.current;
-  h+='<div class="row"><div class="card"><b>Past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
-     '<div class="card"><b>Past 48h</b><div class="mid">'+f2(r.p48)+' in</div></div>'+
-     '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>';
-  h+='<h4>Hourly rain at this point</h4>'+barChart(H.precipitation,i,"in","#4da3ff","#7fbf9a");
-  h+='<div class="small dim">Blue is past hours and green is forecast. Weather model data for the tapped point, so compare with the radar and Rain 24h layers in the Weather menu. For rain over a whole watershed, tap in the Water tab.</div>';
   return h;
 }
 function ago(t){var m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<90?m+" min ago":Math.round(m/60)+" h ago";}
@@ -1686,9 +1701,9 @@ $("#logm").addEventListener("click",function(ev){
     logRemove(E.id).then(function(){ LOG.items=LOG.items.filter(function(x){ return x.id!==E.id; }); logCloseForm(); render(); }).catch(function(){ toast("Couldn't delete."); }); }
 });
 
-body.addEventListener("pointermove",fcReadout); body.addEventListener("pointerdown",fcReadout);
-function viewAlerts(){
-  var h=modeBar();
+body.addEventListener("pointermove",fcReadout); body.addEventListener("pointerdown",fcReadout); body.addEventListener("pointermove",prReadout); body.addEventListener("pointerdown",prReadout);
+function alertsBlock(){
+  var h="";
   if(S.alertsErr) h+='<div class="msg err">Alerts failed to load ('+esc(S.alertsErr)+').</div>';
   if(S.alertsPt===null) return h+'<div class="msg">Loading alerts\u2026</div>';
   h+='<h4>Active alerts at your point</h4>';
