@@ -32,6 +32,9 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:14px/1
 #sheet{position:fixed;left:0;right:0;bottom:0;height:var(--sheet,42vh);background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;z-index:1001;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 #grab{display:flex;justify-content:center;padding:10px 0 6px;cursor:pointer;touch-action:manipulation}
 #grab{position:relative}.stlab{color:#fff;font:600 11px system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
+#gear{position:absolute;left:8px;top:0;width:44px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--dim);cursor:pointer;touch-action:manipulation}#gear.on{color:#ffd84d}
+.sset{padding:9px 0;border-bottom:1px solid #1f2a38}.sset .kv{border:0;padding:0 0 4px}.sset input[type=range]{width:100%;margin:2px 0 0}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:#1b2531;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 0;font-size:14px}.seg button.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 #ver{position:absolute;right:12px;top:8px;font-size:10px;color:var(--dim);pointer-events:none}
 html.bigsheet #top{display:none}
 #grab i{width:38px;height:4px;border-radius:2px;background:var(--line)}
@@ -105,7 +108,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v19 &bull; Dec 23</span></div>
+  <div id="grab"><button id="gear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><span id="ver">v20 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -165,6 +168,13 @@ var BASES = [
   {name:"Satellite", layer:L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,zIndex:1,attribution:"USGS The National Map"}), sub:"Aerial photos, good for reading pools"}
 ];
 BASES[0].layer.addTo(map);
+/* ---------- settings (saved on this phone) ---------- */
+var PDEF={op:{radar:.7,rain:.88,sat:.7,terrain:.5,trails:.85,pub:.55,parcels:.9},gr:9,rem:false};
+var PREF=JSON.parse(JSON.stringify(PDEF));
+try{ var _ps=JSON.parse(localStorage.getItem("cw_set")||"null");
+  if(_ps){ Object.keys(PDEF.op).forEach(function(k){ var v=_ps.op&&_ps.op[k]; if(typeof v==="number"&&v>=.1&&v<=1) PREF.op[k]=v; });
+    if(_ps.gr===5||_ps.gr===7||_ps.gr===9) PREF.gr=_ps.gr; PREF.rem=!!_ps.rem; } }catch(e){}
+function savePref(){ try{ localStorage.setItem("cw_set",JSON.stringify(PREF)); }catch(e){} }
 var MES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
 var OV = {
   radar: L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:.7,maxNativeZoom:9,maxZoom:19,zIndex:4,attribution:"NEXRAD via Iowa Env. Mesonet"}),
@@ -221,7 +231,7 @@ function startLoop(){
   loopLayers.push(L.tileLayer(MES+"nexrad-n0q-900913/{z}/{x}/{y}.png",{opacity:0,maxNativeZoom:9,maxZoom:19,zIndex:4}).addTo(map));
   loopI=0; badge.style.display="block";
   loopTimer=setInterval(function(){
-    loopLayers.forEach(function(l,i){l.setOpacity(i===loopI?.7:0);});
+    loopLayers.forEach(function(l,i){l.setOpacity(i===loopI?PREF.op.radar:0);});
     badge.textContent="Radar: "+labels[loopI];
     loopI=(loopI+1)%loopLayers.length;
   },700);
@@ -289,7 +299,7 @@ function applySite(){
     var prod=want==="srv"?"N0S":"N0B";
     if(siteLayer&&siteId===id&&siteProd===prod) return;
     clearSite(); siteId=id; siteProd=prod;
-    siteLayer=L.tileLayer(MES+"ridge::"+id+"-"+prod+"-0/{z}/{x}/{y}.png",{opacity:.8,maxNativeZoom:10,maxZoom:19,zIndex:4,attribution:"NEXRAD "+id+" via Iowa Env. Mesonet"}).addTo(map);
+    siteLayer=L.tileLayer(MES+"ridge::"+id+"-"+prod+"-0/{z}/{x}/{y}.png",{opacity:Math.min(1,PREF.op.radar+.1),maxNativeZoom:10,maxZoom:19,zIndex:4,attribution:"NEXRAD "+id+" via Iowa Env. Mesonet"}).addTo(map);
     badge.style.display="block"; badge.textContent=(prod==="N0S"?"Wind motion, radar ":"Sharp radar, ")+"K"+id;
   }).catch(function(){
     if(applySite.tok!==mine) return;
@@ -326,7 +336,7 @@ function setOpt(k,v){
     else if(k==="access"){ setOn(OV.access,Ly.access); if(Ly.access){ loadAccess(); if(map.getZoom()<10) toast("Zoom in to load boat ramps and fishing access."); } }
     else if(k==="camps"){ S.campMode="view"; setOn(OV.camps,Ly.camps); if(Ly.camps){ loadCamps(); if(map.getZoom()<9) toast("Zoom in to load campsites."); } }
   }
-  renderMenu(); updateButtons();
+  saveLayers(); renderMenu(); updateButtons();
 }
 function opt(k,v,label,sub,chk,on){
   return '<button class="opt'+(chk?' chk':'')+(on?' on':'')+'" data-k="'+k+'" data-v="'+v+'"><span class="mk"></span><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
@@ -516,7 +526,7 @@ $("#grab").addEventListener("click",function(){
 /* ---------- tabs / mode ---------- */
 $$(".tab").forEach(function(b){b.addEventListener("click",function(){setTab(b.dataset.t);});});
 function setTab(t){
-  S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);});
+  S.tab=t; $$(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.t===t);}); var gb=$("#gear"); if(gb) gb.classList.toggle("on",t==="settings");
   if(t!=="land" && S.land){ landReq++; S.land=null; landLayer.clearLayers(); }
   if(t==="land" && S.landPending){ var lq=S.landPending; S.landPending=null; queryLand(lq.lat,lq.lon); }
   if(t==="water" && S.shedPending && !S.selGauge){ var q=S.shedPending; S.shedPending=null; delineate(q.lat,q.lon); return; }
@@ -664,7 +674,7 @@ function drawGauges(){
   OV.gauges.clearLayers();
   Object.keys(S.gauges).forEach(function(id){
     var g=S.gauges[id];
-    var m=L.circleMarker([g.lat,g.lon],{radius:9,color:"#06121f",weight:1.5,fillColor:"#5ad19a",fillOpacity:1});
+    var m=L.circleMarker([g.lat,g.lon],{radius:PREF.gr,color:"#06121f",weight:1.5,fillColor:"#5ad19a",fillOpacity:1});
     m.bindTooltip(g.name+(g.h?" \u2022 "+f2(g.h.v)+" ft":"")+(g.q?" \u2022 "+Math.round(g.q.v)+" cfs":"")+(g.w?" \u2022 "+Math.round(g.w.v)+"\u00B0F":""));
     m.on("click",function(ev){L.DomEvent.stopPropagation(ev);selectGauge(id);});
     m.addTo(OV.gauges);
@@ -978,8 +988,9 @@ function render(){
   if(S.tab==="water") h=viewWater();
   else if(S.tab==="land") h=viewLand();
   else if(S.tab==="log") h=viewLog();
+  else if(S.tab==="settings") h=viewSettings();
   else h=viewWeather();
-  var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode();
+  var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode(); if(S.tab==="settings") bindSettings();
   var ps=$("#pshed"); if(ps) ps.onclick=parcelShed;
   var rt=$("#retry"); if(rt) rt.onclick=function(){delineate(S.lastTap.lat,S.lastTap.lon);};
   var st=$("#st"); if(st) st.addEventListener("change",function(){
@@ -2037,11 +2048,51 @@ WindBar.onAdd=function(){
 WindBar.addTo(map);
 map.on("moveend",function(){ if(!S.layers.wind) return; clearTimeout(WIND.timer); WIND.timer=setTimeout(function(){ loadWind(false); },900); });
 
+
+/* ---------- settings page ---------- */
+var OPLAB=[["radar","Radar","Current, loop and sharp radar"],["rain","Rain totals","The \u201Crain that already fell\u201D maps"],["sat","Satellite clouds","Infrared and visible"],["terrain","Terrain shading","Hills and valleys"],["trails","Hiking trails","Marked trails"],["pub","Public land","State land from ODNR"],["parcels","Property lines","Parcel boundaries"]];
+function applyOpacity(){
+  var o=PREF.op; OV.radar.setOpacity(o.radar); ["r1","r24","r48","r72"].forEach(function(k){ OV[k].setOpacity(o.rain); });
+  OV.satir.setOpacity(o.sat); OV.satvis.setOpacity(o.sat); OV.terrain.setOpacity(o.terrain); OV.trails.setOpacity(o.trails);
+  LAND.pub.setOpacity(o.pub); LAND.parcels.setOpacity(o.parcels);
+  if(siteLayer) siteLayer.setOpacity(Math.min(1,o.radar+.1));
+}
+function viewSettings(){
+  var h='<div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:4px 0">Settings</h4><button class="btn" id="setback" type="button">Back</button></div>';
+  h+='<div class="dim small">Saved on this phone. A lower number lets more of the map show through.</div>';
+  h+='<h4>Map layer transparency</h4>';
+  OPLAB.forEach(function(r){ var v=Math.round(PREF.op[r[0]]*100);
+    h+='<div class="sset"><div class="kv"><span>'+r[1]+' <span class="dim small">'+r[2]+'</span></span><b data-ov="'+r[0]+'">'+v+'%</b></div><input type="range" min="10" max="100" step="5" value="'+v+'" data-op="'+r[0]+'" aria-label="'+r[1]+' opacity"></div>'; });
+  h+='<h4>Stream gauge dots</h4><div class="seg" id="gsz"><button data-gr="5"'+(PREF.gr===5?' class="on"':'')+'>Small</button><button data-gr="7"'+(PREF.gr===7?' class="on"':'')+'>Medium</button><button data-gr="9"'+(PREF.gr===9?' class="on"':'')+'>Large</button></div>';
+  h+='<h4>Layers</h4><div class="seg" id="remset"><button data-rem="0"'+(!PREF.rem?' class="on"':'')+'>Start fresh each time</button><button data-rem="1"'+(PREF.rem?' class="on"':'')+'>Remember my layers</button></div><div class="dim small" style="margin-top:6px">Remembering keeps the radar, map style and other layers you turned on the next time you open the site.</div>';
+  h+='<div style="margin-top:14px"><button class="btn" id="setreset" type="button">Reset settings to default</button></div>';
+  return h;
+}
+function bindSettings(){
+  body.querySelectorAll("input[data-op]").forEach(function(r){ r.addEventListener("input",function(){
+    var k=r.dataset.op; PREF.op[k]=(+r.value)/100; var lab=body.querySelector('[data-ov="'+k+'"]'); if(lab) lab.textContent=r.value+"%"; applyOpacity(); savePref(); }); });
+  var gs=$("#gsz"); if(gs) gs.addEventListener("click",function(e){ var b=e.target.closest("[data-gr]"); if(!b) return; PREF.gr=+b.dataset.gr; savePref(); drawGauges(); gs.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); });
+  var rs=$("#remset"); if(rs) rs.addEventListener("click",function(e){ var b=e.target.closest("[data-rem]"); if(!b) return; PREF.rem=b.dataset.rem==="1"; savePref(); if(PREF.rem) saveLayers(); else { try{ localStorage.removeItem("cw_layers"); }catch(x){} } rs.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); });
+  var rb=$("#setreset"); if(rb) rb.addEventListener("click",function(){ PREF=JSON.parse(JSON.stringify(PDEF)); savePref(); try{ localStorage.removeItem("cw_layers"); }catch(x){} applyOpacity(); drawGauges(); render(); toast("Settings reset."); });
+  var bk=$("#setback"); if(bk) bk.addEventListener("click",function(){ setTab(S.prevTab&&S.prevTab!=="settings"?S.prevTab:"weather"); });
+}
+$("#gear").addEventListener("click",function(e){ e.stopPropagation(); if(S.tab==="settings") setTab(S.prevTab&&S.prevTab!=="settings"?S.prevTab:"weather"); else { S.prevTab=S.tab; setTab("settings"); } });
+function saveLayers(){ if(!PREF.rem) return; try{ localStorage.setItem("cw_layers",JSON.stringify({l:S.layers,b:S.base})); }catch(e){} }
+function restoreLayers(){
+  if(!PREF.rem) return; var sv=null; try{ sv=JSON.parse(localStorage.getItem("cw_layers")||"null"); }catch(e){} if(!sv||!sv.l) return;
+  var Ly=S.layers; Object.keys(sv.l).forEach(function(k){ if(k in Ly) Ly[k]=sv.l[k]; });
+  if(isFinite(sv.b)&&BASES[sv.b]&&sv.b!==S.base){ map.removeLayer(BASES[S.base].layer); S.base=+sv.b; BASES[S.base].layer.addTo(map); }
+  applyRadar(); setOn(OV.satir,Ly.sat==="ir"); setOn(OV.satvis,Ly.sat==="vis"); setRain(Ly.rain);
+  setOn(OV.storms,Ly.storms); setOn(OV.gauges,Ly.gauges); setOn(LAND.parcels,Ly.parcels); setOn(LAND.pub,Ly.pub); setOn(OV.terrain,Ly.terrain); setOn(OV.trails,Ly.trails);
+  setOn(OV.alerts,Ly.alerts); if(Ly.alerts&&typeof loadAlertsState==="function") loadAlertsState();
+  setOn(OV.access,Ly.access); setOn(OV.camps,Ly.camps); setOn(OV.wind,Ly.wind); windBarShow(Ly.wind); if(Ly.wind) loadWind(true);
+}
+
 /* ---------- boot ---------- */
 map.on("moveend",loadGauges); map.on("moveend",loadCamps); map.on("moveend",loadAccess);
 window.addEventListener("resize",function(){map.invalidateSize();});
 try{ var sp=JSON.parse(localStorage.getItem("cw_pt")||"null"); if(sp&&isFinite(sp.lat)&&isFinite(sp.lon)){ S.pt={lat:+sp.lat,lon:+sp.lon,name:String(sp.name||"Saved spot")}; ptMarker.setLatLng([S.pt.lat,S.pt.lon]); map.setView([S.pt.lat,S.pt.lon],10); } }catch(e){}
-updateButtons(); render(); loadWeather(); loadAlertsPoint(); loadAir(); loadGauges();
+applyOpacity(); restoreLayers(); updateButtons(); render(); loadWeather(); loadAlertsPoint(); loadAir(); loadGauges();
 if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(function(p){
   if(S.userTapped) return;
   map.setView([p.coords.latitude,p.coords.longitude],11); setPoint(p.coords.latitude,p.coords.longitude,"My location",false);
