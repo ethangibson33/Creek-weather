@@ -118,7 +118,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v42 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v43 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -1588,7 +1588,7 @@ function shedHtml(){
     var sh=S.shed, nEx=(sh.excl||[]).length;
     h+='<h4>Watershed upstream of '+esc(sh.name||"your tap")+'</h4>';
     if(sh.kind==="segment") h+='<div class="msg" style="margin-bottom:8px">Quick outline: everything draining to the bottom of this stream segment, so it can include land downstream of your tap. '+
-      (sh.refining?'Refining at your exact point\u2026':(sh.refineErr?'Couldn\'t refine at your exact point ('+esc(sh.refineErr)+').':''))+'</div>';
+      (sh.refining?'Refining at your exact point\u2026':(sh.refineErr?'USGS\'s exact-point tool is down right now, so this is the stream-segment outline. <details style="margin-top:6px"><summary class="dim">Error details</summary><div class="small dim" style="word-break:break-all">'+esc(sh.refineErr)+'</div></details>':''))+'</div>';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
       (S.cutMode?'<button class="btn" id="cutcancel">Cancel: tap a branch on the map</button>':'<button class="btn" id="cutbr">Remove a branch</button>')+
       (nEx?'<button class="btn" id="cutclr">Put branches back</button>':'')+'</div>';
