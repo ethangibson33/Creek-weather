@@ -117,7 +117,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v32 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v33 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -221,7 +221,7 @@ var LAND={
 };
 var landLayer=L.layerGroup().addTo(map);
 var ptMarker = L.circleMarker([S.pt.lat,S.pt.lon],{interactive:false,radius:8,color:"#fff",weight:2,fillColor:"#4da3ff",fillOpacity:1}).addTo(map);
-var shedLayer = L.layerGroup().addTo(map);
+var shedLayer = L.layerGroup().addTo(map), shedOutline=[];
 OV.radar.addTo(map); OV.gauges.addTo(map); if(S.layers.storms) OV.storms.addTo(map);
 
 /* radar loop */
@@ -577,6 +577,7 @@ function setTab(t){
 map.on("click",function(e){
   if(menuOpen){ closeMenu(); return; }
   if(typeof MEAS!=="undefined"&&MEAS.on){ measAdd(e.latlng); return; }
+  if(S.cutMode){ cutBranch(e.latlng.lat,e.latlng.lng); return; }
   tapSpot(e.latlng.lat,e.latlng.lng);
 });
 function tapSpot(lat,lon){
@@ -981,71 +982,157 @@ function delineate(lat,lon){
     if(id!==shedReq) return;
     var xl=lon, yl=lat, label="your tap";
     if(sn==="skip"){ toast("Couldn't reach the stream map, using exactly where you tapped."); }
-    else if(!sn){ S.shedStep=null; S.shedErr="No stream found near where you tapped. Zoom in and tap closer to the creek"; stopTick(); render(); return; }
-    else {
+    else if(sn){
       xl=sn.lon; yl=sn.lat;
-      var nm=(sn.way.tags&&sn.way.tags.name)||"the stream";
-      label=nm;
+      label=(sn.way.tags&&sn.way.tags.name)||"the stream";
       L.polyline(sn.way.geometry.map(function(g){return [g.lat,g.lon];}),{interactive:false,color:"#4da3ff",weight:4,opacity:.9}).addTo(shedLayer);
       L.circleMarker([yl,xl],{interactive:false,radius:6,color:"#06121f",weight:2,fillColor:"#ffb454",fillOpacity:1}).addTo(shedLayer);
-    }
-    S.shedStep="Outlining everything upstream of "+label+". This can take up to a minute";
-    render();
-    var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
-      "&xlocation="+xl.toFixed(6)+"&ylocation="+yl.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
-    function nldiBasin(){ // backup: NHDPlus flowline nearest the point, then everything upstream of it
-      var hosts=["https://api.water.usgs.gov/nldi/linked-data","https://labs.waterdata.usgs.gov/api/nldi/linked-data"];
-      function tryHost(i){
-        var H=hosts[i]; if(!H) throw new Error("both USGS services failed");
-        return getJSON(H+"/comid/position?f=json&coords="+encodeURIComponent("POINT("+xl.toFixed(5)+" "+yl.toFixed(5)+")"),25000).then(function(f){
-          var ft=f.features&&f.features[0]; var comid=ft&&ft.properties&&ft.properties.identifier;
-          if(!comid) throw new Error("no mapped stream here in the USGS network");
-          return getJSON(H+"/comid/"+comid+"/basin?f=json&simplified=true&splitCatchment=false",90000);
-        }).catch(function(e){ if(i+1<hosts.length) return tryHost(i+1); throw e; });
-      }
-      return tryHost(0);
-    }
-    function ssBasin(){ // backup: StreamStats computes the outline from elevation (slower, finer)
-      S.shedStep="That stream isn't in the quick USGS network. Trying StreamStats, which can take a minute\u2026"; render();
-      return getJSON(url,90000).then(function(j){ if(!findShed(j)) throw new Error("no outline returned"); return j; });
-    }
-    var nlErr=null;
+    } else { label="the nearest USGS stream"; } // OpenStreetMap has no stream here, so USGS finds the stream itself
     S.shedStep="Outlining everything upstream of "+label+"\u2026"; render();
-    return nldiBasin().then(function(j){ if(!findShed(j)) throw new Error("no outline returned"); return j; }).catch(function(e){
-      nlErr=(e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed";
+    var havePrecise=false, qErr=null, pErr=null, qOk=false, qDone=false, pDone=false, first=true;
+    function msg(e){ return (e&&e.name==="AbortError")?"timed out":(e&&e.message)||"failed"; }
+    function setShed(j,kind){
       if(id!==shedReq) return null;
-      return ssBasin();
-    }).then(function(j){
-      if(id!==shedReq||!j) return;
-      var g=findShed(j);
-      if(!g) throw new Error("Neither USGS service returned an outline here (stream network: "+nlErr+")");
-      S.shed={geom:g,area:areaSqMi(g),lat:yl,lon:xl,name:label};
-      L.geoJSON(g,{interactive:false,style:{color:"#ffb454",weight:2.5,fillColor:"#ffb454",fillOpacity:.14}}).addTo(shedLayer);
-      map.fitBounds(L.geoJSON(g).getBounds(),{padding:[30,30]});
-      S.shedStep=null; stopTick(); render();
-      return watershedRain(g);
-    });
+      var g=findShed(j); if(!g) return null;
+      S.shed={geom:g,lat:yl,lon:xl,name:label,kind:kind,refining:kind==="segment",refineErr:null,excl:exFor(g,yl,xl)};
+      effArea(S.shed); drawShed(first); first=false;
+      S.shedStep=null; stopTick(); S.shedRain=null; S.cutMsg=null; S.cutErr=null; render();
+      return watershedRain();
+    }
+    function fail(){
+      if(id!==shedReq) return;
+      S.shedStep=null; stopTick(); S.shedErr="Neither USGS service returned an outline here (stream network: "+qErr+"; StreamStats: "+pErr+")"; render();
+    }
+    var posP=nldiPos(xl,yl); // the USGS stream line nearest the tap
+    posP.then(function(p){ if(id===shedReq&&p.geom) drawFlow(p.geom); },function(){});
+    // quick outline: everything draining to the bottom of that stream segment
+    posP.then(function(p){ return getJSON(p.H+"/comid/"+p.comid+"/basin?f=json&simplified=true&splitCatchment=false",90000); })
+      .then(function(j){ if(!findShed(j)) throw new Error("no outline returned"); return j; })
+      .then(function(j){
+        qDone=true; qOk=true;
+        if(havePrecise||id!==shedReq) return;
+        setShed(j,"segment");
+        if(pDone&&S.shed){ S.shed.refining=false; S.shed.refineErr=pErr; render(); }
+      },function(e){ qDone=true; qErr=msg(e); if(pDone&&!havePrecise) fail(); });
+    // precise outline: StreamStats at the tap snapped onto the USGS stream line, which is slower but ends at your point
+    posP.then(function(p){ return snapOnLine(p.geom,xl,yl)||{x:xl,y:yl}; },function(){ return {x:xl,y:yl}; })
+      .then(function(pt){ return ssBasinAt(pt.x,pt.y); })
+      .then(function(j){ pDone=true; havePrecise=true; setShed(j,"point"); },
+        function(e){
+          pDone=true; pErr=msg(e);
+          if(id!==shedReq) return;
+          if(S.shed&&S.shed.kind==="segment"){ S.shed.refining=false; S.shed.refineErr=pErr; render(); }
+          else if(qDone&&!qOk) fail();
+        });
   }).catch(function(e){
     if(id!==shedReq) return;
     S.shedStep=null; stopTick(); S.shedErr=(e&&e.name==="AbortError")?"USGS took too long to answer":(e&&e.message)||"unknown error"; render();
   });
 }
-function watershedRain(g){
-  // sample a grid of points inside the outline and average Open-Meteo rainfall over them
-  var b=L.geoJSON(g).getBounds(), pts=[], N=5;
+function ssBasinAt(x,y){ // StreamStats computes the outline from elevation at the exact point
+  var url="https://streamstats.usgs.gov/streamstatsservices/watershed.geojson?rcode="+S.state.toUpperCase()+
+    "&xlocation="+x.toFixed(6)+"&ylocation="+y.toFixed(6)+"&crs=4326&includeparameters=false&includeflowtypes=false&includefeatures=true&simplify=true";
+  return getJSON(url,90000).then(function(j){ if(!findShed(j)) throw new Error("no outline returned"); return j; });
+}
+function nldiPos(x,y){ // NHDPlus flowline nearest the point (USGS network linked data)
+  var hosts=["https://api.water.usgs.gov/nldi/linked-data","https://labs.waterdata.usgs.gov/api/nldi/linked-data"];
+  function tryHost(i){
+    var H=hosts[i]; if(!H) return Promise.reject(new Error("both USGS services failed"));
+    return getJSON(H+"/comid/position?f=json&coords="+encodeURIComponent("POINT("+x.toFixed(5)+" "+y.toFixed(5)+")"),25000).then(function(f){
+      var ft=f.features&&f.features[0]; var comid=ft&&ft.properties&&ft.properties.identifier;
+      if(!comid) throw new Error("no mapped stream here in the USGS network");
+      return {H:H,comid:comid,geom:ft.geometry||null};
+    }).catch(function(e){ if(i+1<hosts.length) return tryHost(i+1); throw e; });
+  }
+  return tryHost(0);
+}
+function lineParts(g){ if(!g) return []; if(g.type==="LineString") return [g.coordinates]; if(g.type==="MultiLineString") return g.coordinates; return []; }
+function snapOnLine(g,x,y){ // nearest point on a stream line, if within 250 m
+  var kx=Math.cos(y*Math.PI/180), best=null;
+  lineParts(g).forEach(function(c){
+    for(var i=0;i<c.length-1;i++){
+      var ax=(c[i][0]-x)*kx, ay=c[i][1]-y, bx=(c[i+1][0]-x)*kx, by=c[i+1][1]-y, dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy;
+      var t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0, px=ax+t*dx, py=ay+t*dy, d=px*px+py*py;
+      if(!best||d<best.d) best={d:d,x:x+px/kx,y:y+py};
+    }
+  });
+  return best&&Math.sqrt(best.d)*111320<250?{x:best.x,y:best.y}:null;
+}
+function drawFlow(g){
+  lineParts(g).forEach(function(c){ L.polyline(c.map(function(p){return [p[1],p[0]];}),{interactive:false,color:"#4da3ff",weight:3,opacity:.85}).addTo(shedLayer); });
+}
+/* branches you remove from an outline (a mapped stream that doesn't really drain into yours), kept per spot */
+function inExcl(sh,x,y){ return (sh.excl||[]).some(function(e){return inGeom(x,y,e.geom);}); }
+function inShed(sh,x,y){ return inGeom(x,y,sh.geom)&&!inExcl(sh,x,y); }
+function effArea(sh){
+  var a0=areaSqMi(sh.geom); sh.area0=a0;
+  if(!sh.excl||!sh.excl.length){ sh.area=a0; return; }
+  var b=L.geoJSON(sh.geom).getBounds(), N=70, inn=0, kept=0;
   for(var i=0;i<N;i++) for(var k=0;k<N;k++){
     var la=b.getSouth()+(b.getNorth()-b.getSouth())*(i+.5)/N, lo=b.getWest()+(b.getEast()-b.getWest())*(k+.5)/N;
-    if(inGeom(lo,la,g)) pts.push([la,lo]);
+    if(inGeom(lo,la,sh.geom)){ inn++; if(!inExcl(sh,lo,la)) kept++; }
   }
-  if(!pts.length){pts=[[S.shed.lat,S.shed.lon]];}
+  sh.area=inn?a0*kept/inn:a0;
+}
+function overlapFrac(g,host){ // share of g (sampled) that lies inside host
+  var b=L.geoJSON(g).getBounds(), N=24, inn=0, hit=0;
+  for(var i=0;i<N;i++) for(var k=0;k<N;k++){
+    var la=b.getSouth()+(b.getNorth()-b.getSouth())*(i+.5)/N, lo=b.getWest()+(b.getEast()-b.getWest())*(k+.5)/N;
+    if(inGeom(lo,la,g)){ inn++; if(inGeom(lo,la,host)) hit++; }
+  }
+  return inn?hit/inn:0;
+}
+function exAll(){ try{ var a=JSON.parse(localStorage.getItem("cw_excl")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function exSave(a){ try{ localStorage.setItem("cw_excl",JSON.stringify(a.slice(-30))); }catch(e){} }
+/* a removed branch stays removed for any outline that contains it, since it is a fact about the branch, not about one tap */
+function exFor(g,lat,lon){ return exAll().filter(function(e){ return e&&e.geom&&!inGeom(lon,lat,e.geom)&&overlapFrac(e.geom,g)>=0.6; }); }
+function exAdd(it){ var a=exAll().filter(function(e){ return Math.hypot(e.lat-it.lat,e.lon-it.lon)*111320>150; }); a.push(it); exSave(a); }
+function exRemove(items){ exSave(exAll().filter(function(e){ return !items.some(function(it){ return it.lat===e.lat&&it.lon===e.lon; }); })); }
+function drawShed(fit){
+  shedOutline.forEach(function(l){ shedLayer.removeLayer(l); }); shedOutline=[];
+  var sh=S.shed; if(!sh) return;
+  var main=L.geoJSON(sh.geom,{interactive:false,style:{color:"#ffb454",weight:2.5,fillColor:"#ffb454",fillOpacity:.14}}).addTo(shedLayer); shedOutline.push(main);
+  (sh.excl||[]).forEach(function(e){ shedOutline.push(L.geoJSON(e.geom,{interactive:false,style:{color:"#ff6b6b",weight:2,dashArray:"5 4",fillColor:"#ff6b6b",fillOpacity:.22}}).addTo(shedLayer)); });
+  if(fit) map.fitBounds(main.getBounds(),{padding:[30,30]});
+}
+function cutBranch(lat,lon){
+  var sh=S.shed; S.cutMode=false;
+  if(!sh){ render(); return; }
+  S.cutMsg="Finding the branch you tapped\u2026"; S.cutErr=null; render();
+  var mk=L.circleMarker([lat,lon],{interactive:false,radius:5,color:"#fff",weight:2,fillColor:"#ff6b6b",fillOpacity:1}).addTo(shedLayer);
+  nldiPos(lat,lon).then(function(p){ return getJSON(p.H+"/comid/"+p.comid+"/basin?f=json&simplified=true&splitCatchment=false",90000); })
+    .catch(function(){ return ssBasinAt(lat,lon); })
+    .then(function(j){
+      if(S.shed!==sh) return;
+      S.cutMsg=null;
+      var g=findShed(j); if(!g) throw new Error("no outline returned");
+      if(inGeom(sh.lon,sh.lat,g)) throw new Error("that outline contains your lookup point, so it's the main creek. Tap the branch itself, close to where it joins");
+      if(overlapFrac(g,sh.geom)<0.6) throw new Error("that branch doesn't drain into this outline. Tap closer to where it joins");
+      sh.excl=(sh.excl||[]).concat([{geom:g,lat:lat,lon:lon,area:areaSqMi(g)}]);
+      effArea(sh); exAdd(sh.excl[sh.excl.length-1]); shedLayer.removeLayer(mk); drawShed(false); S.shedRain=null; render();
+      return watershedRain();
+    }).catch(function(e){ if(S.shed!==sh) return; S.cutMsg=null; S.cutErr=(e&&e.message)||"failed"; shedLayer.removeLayer(mk); render(); });
+}
+var rainReq=0;
+function watershedRain(){
+  // sample a grid of points inside the outline (minus removed branches) and average Open-Meteo rainfall over them
+  var sh=S.shed; if(!sh) return Promise.resolve();
+  var my=++rainReq, g=sh.geom;
+  var b=L.geoJSON(g).getBounds(), pts=[], N=6;
+  for(var i=0;i<N;i++) for(var k=0;k<N;k++){
+    var la=b.getSouth()+(b.getNorth()-b.getSouth())*(i+.5)/N, lo=b.getWest()+(b.getEast()-b.getWest())*(k+.5)/N;
+    if(inShed(sh,lo,la)) pts.push([la,lo]);
+  }
+  if(!pts.length){pts=[[sh.lat,sh.lon]];}
   if(pts.length>12){var step=pts.length/12;pts=Array.apply(null,Array(12)).map(function(_,q){return pts[Math.floor(q*step)];});}
   var url=OM+"latitude="+pts.map(function(p){return p[0].toFixed(3);}).join(",")+"&longitude="+pts.map(function(p){return p[1].toFixed(3);}).join(",")+
     "&hourly=precipitation&past_days=2&forecast_days=2"+OM_COMMON+"&current=precipitation";
   return getJSON(url,30000).then(function(j){
+    if(my!==rainReq) return;
     var arr=Array.isArray(j)?j:[j], len=arr[0].hourly.precipitation.length, avg=[];
     for(var h=0;h<len;h++){var s=0;arr.forEach(function(a){s+=(a.hourly.precipitation[h]||0);});avg.push(s/arr.length);}
     S.shedRain={avg:avg,idx:nowIndex(arr[0]),n:arr.length,time:arr[0].hourly.time}; render();
-  }).catch(function(e){S.shedRain={err:e.message};render();});
+  }).catch(function(e){ if(my!==rainReq) return; S.shedRain={err:e.message};render();});
 }
 
 /* ---------- rendering ---------- */
@@ -1060,6 +1147,9 @@ function render(){
   var keep=body.scrollTop; body.innerHTML=h; body.scrollTop=keep; bindMode(); if(S.tab==="settings") bindSettings();
   var ps=$("#pshed"); if(ps) ps.onclick=parcelShed;
   var rt=$("#retry"); if(rt) rt.onclick=function(){delineate(S.lastTap.lat,S.lastTap.lon);};
+  var cb=$("#cutbr"); if(cb) cb.onclick=function(){ S.cutMode=true; S.cutErr=null; toast("Tap the branch, close to where it joins this creek."); render(); };
+  var cc=$("#cutcancel"); if(cc) cc.onclick=function(){ S.cutMode=false; render(); };
+  var cr=$("#cutclr"); if(cr) cr.onclick=function(){ if(!S.shed) return; exRemove(S.shed.excl); S.shed.excl=[]; effArea(S.shed); drawShed(false); S.shedRain=null; render(); watershedRain(); };
   var st=$("#st"); if(st) st.addEventListener("change",function(){
     S.state=st.value.trim().toUpperCase().slice(0,2); st.value=S.state;
     try{localStorage.setItem("cw_state",S.state);}catch(e){}
@@ -1306,7 +1396,16 @@ function shedHtml(){
   if(S.shedStep) h+='<div class="msg">'+esc(S.shedStep)+' <span id="shedt"></span></div>';
   if(S.shedErr) h+='<div class="msg err">Watershed lookup failed: '+esc(S.shedErr)+'.</div>'+(S.lastTap?'<p><button class="btn" id="retry">Try again</button></p>':'');
   if(S.shed){
-    h+='<h4>Watershed upstream of '+esc(S.shed.name||"your tap")+'</h4><div class="row"><div class="card"><b>Area</b><div class="mid">'+f1(S.shed.area)+' mi\u00B2</div></div>';
+    var sh=S.shed, nEx=(sh.excl||[]).length;
+    h+='<h4>Watershed upstream of '+esc(sh.name||"your tap")+'</h4>';
+    if(sh.kind==="segment") h+='<div class="msg" style="margin-bottom:8px">Quick outline: everything draining to the bottom of this stream segment, so it can include land downstream of your tap. '+
+      (sh.refining?'Refining at your exact point\u2026':(sh.refineErr?'Couldn\'t refine at your exact point ('+esc(sh.refineErr)+').':''))+'</div>';
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
+      (S.cutMode?'<button class="btn" id="cutcancel">Cancel: tap a branch on the map</button>':'<button class="btn" id="cutbr">Remove a branch</button>')+
+      (nEx?'<button class="btn" id="cutclr">Put branches back</button>':'')+'</div>';
+    if(S.cutMsg) h+='<div class="msg" style="margin-bottom:8px">'+esc(S.cutMsg)+'</div>';
+    if(S.cutErr) h+='<div class="msg err" style="margin-bottom:8px">Couldn\'t remove that branch: '+esc(S.cutErr)+'.</div>';
+    h+='<div class="row"><div class="card"><b>Area</b><div class="mid">'+f1(sh.area)+' mi\u00B2</div>'+(nEx?'<div class="dim small">'+f1(sh.area0)+' mi\u00B2 with the '+(nEx>1?nEx+' branches':'branch')+' you removed (red)</div>':'')+'</div>';
     if(S.shedRain&&S.shedRain.avg){
       var r=rainTotals(S.shedRain.avg,S.shedRain.idx);
       h+='<div class="card"><b>Avg rain, past 24h</b><div class="mid">'+f2(r.p24)+' in</div></div>'+
@@ -1345,7 +1444,7 @@ function viewWater(){
     var ids=Object.keys(S.gauges);
     if(S.gaugeMsg) h+='<div class="msg">'+esc(S.gaugeMsg)+'</div>';
     if(S.shed){
-      var inside=ids.filter(function(id){return inGeom(S.gauges[id].lon,S.gauges[id].lat,S.shed.geom);});
+      var inside=ids.filter(function(id){return inShed(S.shed,S.gauges[id].lon,S.gauges[id].lat);});
       h+='<h4>Gauges inside your watershed</h4>'+(inside.length?gaugeList(inside):'<div class="msg">None in the current map view. Zoom out and check again.</div>');
     }
     if(ids.length){
