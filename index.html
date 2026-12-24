@@ -117,7 +117,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v34 &bull; Dec 24</span></div>
+  <div id="grab"><span id="ver">v36 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -250,6 +250,64 @@ function loopStep(){
   loopI=(loopI+1)%loopLayers.length;
 }
 
+/* satellite cloud loop: NASA GIBS, GOES-East infrared (band 13), one frame every 10 minutes */
+var sBadge=document.createElement("div");
+sBadge.style.cssText="position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 96px);z-index:1500;background:#000b;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;display:none";
+document.body.appendChild(sBadge);
+var sTimer=null, sLayers=[], sTimes=[], sI=0, sTok=0;
+var GIBS_TRY=[{ep:"best",l:"GOES-East_ABI_Band13_Clean_Infrared",ext:"png"},{ep:"nrt",l:"GOES-East_ABI_Band13_Clean_Infrared",ext:"png"}];
+function gibsT(ms){ return new Date(ms).toISOString().slice(0,19)+"Z"; }
+function gibsUrl(c,t,z,x,y){ return "https://gibs.earthdata.nasa.gov/wmts/epsg3857/"+c.ep+"/"+c.l+"/default/"+t+"/GoogleMapsCompatible_Level6/"+z+"/"+y+"/"+x+"."+c.ext; }
+function gibsHas(url){ // does this tile exist and actually hold picture, not an empty placeholder?
+  return new Promise(function(res){
+    var im=new Image(), done=false, to=setTimeout(function(){fin(false);},9000);
+    function fin(v){ if(done) return; done=true; clearTimeout(to); res(v); }
+    im.crossOrigin="anonymous";
+    im.onload=function(){ try{ var c=document.createElement("canvas"); c.width=c.height=32; var cx=c.getContext("2d"); cx.drawImage(im,0,0,32,32); var d=cx.getImageData(0,0,32,32).data, n=0; for(var i=3;i<d.length;i+=4) if(d[i]>20) n++; fin(n>150); }catch(e){ fin(true); } };
+    im.onerror=function(){ fin(false); };
+    im.src=url;
+  });
+}
+function gibsLatest(){ // newest 10-minute slot that has data over Ohio (tile z4 x4 y6), looking back up to 2.5 hours
+  var t0=Math.floor(Date.now()/600000)*600000;
+  function next(k){
+    if(k>15) return Promise.reject(new Error("no satellite frames"));
+    var t=t0-k*600000;
+    return Promise.all(GIBS_TRY.map(function(c){ return gibsHas(gibsUrl(c,gibsT(t),4,4,6)); })).then(function(r){
+      var i=r.indexOf(true); return i>=0?{c:GIBS_TRY[i],t:t}:next(k+1);
+    });
+  }
+  return next(1);
+}
+function stopSat(){
+  sTok++; if(sTimer){clearInterval(sTimer);sTimer=null;}
+  sLayers.forEach(function(l){map.removeLayer(l);}); sLayers=[]; sTimes=[]; sBadge.style.display="none";
+}
+function startSat(){
+  stopSat(); var tok=sTok; sBadge.textContent="Finding satellite frames\u2026"; sBadge.style.display="block";
+  gibsLatest().then(function(f){
+    if(tok!==sTok) return;
+    var N=12, c=f.c;
+    for(var i=N-1;i>=0;i--){
+      var t=f.t-i*600000; sTimes.push(t);
+      sLayers.push(L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/"+c.ep+"/"+c.l+"/default/"+gibsT(t)+"/GoogleMapsCompatible_Level6/{z}/{y}/{x}."+c.ext,{opacity:0,maxNativeZoom:6,maxZoom:19,zIndex:2,attribution:"Satellite: NASA GIBS / NOAA GOES-East"}).addTo(map));
+    }
+    sI=0; satStep(); sTimer=setInterval(satStep,loopMs());
+  }).catch(function(){
+    if(tok!==sTok) return;
+    stopSat(); toast("Couldn't load the satellite loop, showing the still infrared map instead.");
+    S.layers.sat="ir"; setOn(OV.satir,true); renderMenu(); updateButtons();
+  });
+}
+function satStep(){
+  if(!sLayers.length) return;
+  sLayers.forEach(function(l,i){ l.setOpacity(i===sI?PREF.op.sat:0); });
+  var t=sTimes[sI], ago=Math.max(0,Math.round((Date.now()-t)/60000));
+  sBadge.textContent="Clouds: "+new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" ("+(ago>=60?Math.floor(ago/60)+"h "+(ago%60)+"m":ago+" min")+" ago)";
+  sI=(sI+1)%sLayers.length;
+}
+function applySat(){ stopSat(); if(S.layers.sat==="loop") startSat(); }
+
 /* ---------- storm tracks (NWS storm cell tracking via Iowa Mesonet) ---------- */
 var stormData=null, stormAt=0, stormTimer=null;
 function dest(lat,lon,brg,km){ var b=brg*Math.PI/180; return [lat+km*Math.cos(b)/111.2, lon+km*Math.sin(b)/(111.2*Math.cos(lat*Math.PI/180))]; }
@@ -329,7 +387,7 @@ function setRain(v){ ["r1","r24","r48","r72"].forEach(function(k){ setOn(OV[k],v
 function setOpt(k,v){
   var Ly=S.layers;
   if(k==="radar"){ Ly.radar=v; applyRadar(); }
-  else if(k==="sat"){ Ly.sat=v; setOn(OV.satir,v==="ir"); setOn(OV.satvis,v==="vis"); }
+  else if(k==="sat"){ Ly.sat=v; setOn(OV.satir,v==="ir"); setOn(OV.satvis,v==="vis"); applySat(); }
   else if(k==="rain"){ Ly.rain=v; setRain(v); }
   else if(k==="base"){
     map.removeLayer(BASES[S.base].layer); S.base=+v; BASES[S.base].layer.addTo(map);
@@ -368,7 +426,7 @@ function renderMenu(){
   var m=$("#menu"), Ly=S.layers, h="";
   if(menuOpen==="wx"){
     h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop")+opt("radar","site","Sharp radar (nearest site)","Sharper than the national map, one radar at a time",0,Ly.radar==="site")+opt("radar","srv","Wind motion (nearest site)","Storm-relative velocity: spots rotation and wind shifts",0,Ly.radar==="srv");
-    h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
+    h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","loop","Cloud loop (infrared)","Plays the last 2 hours, so you can see where clouds are heading",0,Ly.sat==="loop")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
     h+='<h5>Rain that already fell</h5>'+opt("rain","off","Off","",0,Ly.rain==="off")+opt("rain","r1","Last hour","Where it\'s raining hardest",0,Ly.rain==="r1")+opt("rain","r24","Last 24 hours","Rainfall totals map",0,Ly.rain==="r24")+opt("rain","r48","Last 48 hours","Rainfall totals map",0,Ly.rain==="r48")+opt("rain","r72","Last 72 hours","Rainfall totals map",0,Ly.rain==="r72");
     h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("wind","t","Wind arrows","Surface wind forecast. Arrows point where the air is going, numbers are mph",1,Ly.wind)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("stormsAll","t","Every storm cell","Off shows only the strongest ones, so the map stays readable",1,Ly.stormsAll)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
   } else if(menuOpen==="map"){
@@ -1032,7 +1090,9 @@ function delineate(lat,lon){
 function postJSON(url,body,ms){
   var ctl=new AbortController(), t=setTimeout(function(){ctl.abort();},ms||60000);
   return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal}).then(function(r){
-    clearTimeout(t); if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+    clearTimeout(t);
+    if(!r.ok) return r.text().then(function(tx){ var e=new Error("HTTP "+r.status+(tx?": "+tx.replace(/\s+/g," ").slice(0,140):"")); e.status=r.status; throw e; },function(){ var e=new Error("HTTP "+r.status); e.status=r.status; throw e; });
+    return r.json();
   }).catch(function(e){ clearTimeout(t); throw e; });
 }
 function geomOfBasin(o){ // a polygon geometry out of whatever wrapper the service used
@@ -1054,10 +1114,30 @@ function pickBasin(j){ // the "drainageBasin" output, wherever it sits in the re
   return found;
 }
 function ssBasinAt(x,y){ // USGS NLDI split-catchment: snaps to the stream line, cuts the catchment at your point, adds everything upstream
-  return postJSON("https://api.water.usgs.gov/nldi/pygeoapi/processes/nldi-splitcatchment/execution?f=json",{inputs:{lat:+y.toFixed(6),lon:+x.toFixed(6),upstream:true,simplified:true}},90000).then(function(j){
-    var g=pickBasin(j); if(!g) throw new Error("no outline returned");
-    return {type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:g}]};
-  });
+  var URL="https://api.water.usgs.gov/nldi/pygeoapi/processes/nldi-splitcatchment/execution?f=json";
+  var la=y.toFixed(6), lo=x.toFixed(6);
+  // the service's own example sends every input as text ("False"), so try that style first, then plain numbers and booleans
+  var bodies=[
+    {inputs:{lat:la,lon:lo,upstream:"True",simplified:"True"}},
+    {inputs:{lat:la,lon:lo,upstream:"true",simplified:"true"}},
+    {inputs:{lat:+la,lon:+lo,upstream:true,simplified:false}},
+    {inputs:{lat:+la,lon:+lo,upstream:true,simplified:true}},
+    {inputs:[{id:"lat",value:la,type:"text/plain"},{id:"lon",value:lo,type:"text/plain"},{id:"upstream",value:"True",type:"text/plain"},{id:"simplified",value:"True",type:"text/plain"}]}
+  ];
+  var firstErr=null;
+  function go(i){
+    if(i>=bodies.length) return Promise.reject(firstErr||new Error("no outline returned"));
+    return postJSON(URL,bodies[i],90000).then(function(j){
+      var g=pickBasin(j); if(!g) throw new Error("no outline in the reply");
+      return {type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:g}]};
+    }).catch(function(e){
+      if(!firstErr) firstErr=e;
+      if(e&&e.status&&e.status!==400&&e.status!==422) throw e;   // a server fault or a missing page will not change with a different body
+      if(e&&/no outline/.test(e.message)) throw e;
+      return go(i+1);
+    });
+  }
+  return go(0);
 }
 function nldiPos(x,y){ // NHDPlus flowline nearest the point (USGS network linked data)
   var hosts=["https://api.water.usgs.gov/nldi/linked-data","https://labs.waterdata.usgs.gov/api/nldi/linked-data"];
@@ -2508,7 +2588,7 @@ function restoreLayers(){
   if(!PREF.rem) return; var sv=null; try{ sv=JSON.parse(localStorage.getItem("cw_layers")||"null"); }catch(e){} if(!sv||!sv.l) return;
   var Ly=S.layers; Object.keys(sv.l).forEach(function(k){ if(k in Ly) Ly[k]=sv.l[k]; });
   if(isFinite(sv.b)&&BASES[sv.b]&&sv.b!==S.base){ map.removeLayer(BASES[S.base].layer); S.base=+sv.b; BASES[S.base].layer.addTo(map); }
-  applyRadar(); setOn(OV.satir,Ly.sat==="ir"); setOn(OV.satvis,Ly.sat==="vis"); setRain(Ly.rain);
+  applyRadar(); setOn(OV.satir,Ly.sat==="ir"); setOn(OV.satvis,Ly.sat==="vis"); applySat(); setRain(Ly.rain);
   setOn(OV.storms,Ly.storms); setOn(OV.gauges,Ly.gauges); setOn(LAND.parcels,Ly.parcels); setOn(LAND.pub,Ly.pub); setOn(OV.terrain,Ly.terrain); setOn(OV.trails,Ly.trails);
   setOn(OV.alerts,Ly.alerts); if(Ly.alerts&&typeof loadAlertsState==="function") loadAlertsState();
   setOn(OV.access,Ly.access); setOn(OV.camps,Ly.camps); setOn(OV.wind,Ly.wind); windBarShow(Ly.wind); if(Ly.wind) loadWind(true);
