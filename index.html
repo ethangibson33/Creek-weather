@@ -75,6 +75,11 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .mtop{display:flex;gap:6px;margin-bottom:6px}.mseg{flex:1;background:#1b2531;color:#cfd9e4;border:1px solid #3a4757;border-radius:8px;padding:6px 0;font-size:13px}.mseg.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 .mval{font-size:16px;font-weight:700}.msub{color:#9fb0c3;font-size:11px;min-height:14px}.mrow{display:flex;gap:6px;margin-top:6px}.mrow button{flex:1;background:#1b2531;color:#fff;border:1px solid #3a4757;border-radius:8px;padding:7px 0;font-size:13px}
 .mpt i{display:block;width:16px;height:16px;margin:7px;border-radius:50%;background:#ffd84d;border:2px solid #10151c;box-sizing:border-box;box-shadow:0 0 0 1px #fff}
+.xstrip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.xday{flex:0 0 58px;background:#1d2733;border-radius:10px;padding:6px 4px;text-align:center}
+.xhi{font-weight:700;font-size:16px;color:#ffb08f}.xlo{font-weight:600;font-size:14px;color:#9ccbff}
+.xwrap{display:flex;align-items:flex-start}.xaxis{flex:0 0 40px}.xscroll{flex:1;overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.xc,svg.xax{display:block}
 #prsvg,#fcsvg,svg.bc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .locbtn{margin-bottom:34px!important}.locbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}
 .qin{flex:1;min-width:0;background:#1b2531;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:16px}
@@ -109,7 +114,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><span id="ver">v22 &bull; Dec 23</span></div>
+  <div id="grab"><span id="ver">v23 &bull; Dec 24</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -618,7 +623,7 @@ function loadAir(){
 var OM="https://api.open-meteo.com/v1/forecast?";
 var OM_COMMON="&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto";
 function loadWeather(){
-  S.wx=null; S.wxErr=null; render();
+  S.wx=null; S.wxErr=null; render(); loadExt();
   var url=OM+"latitude="+S.pt.lat.toFixed(4)+"&longitude="+S.pt.lon.toFixed(4)+
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl"+
     "&hourly=precipitation,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation_probability,uv_index"+
@@ -629,6 +634,12 @@ function loadWeather(){
     var c=null; try{c=JSON.parse(localStorage.getItem("cw_wx")||"null");}catch(x){}
     if(c&&c.j&&S.pt===mine){ S.wx=c.j; S.wxOffline=c.t; render(); } else { S.wxErr=e.message; render(); }
   });
+}
+function loadExt(){
+  var mine=S.pt; S.ext=null; S.extErr=null; S.extScroll=null;
+  var url=OM+"latitude="+S.pt.lat.toFixed(4)+"&longitude="+S.pt.lon.toFixed(4)+"&current=temperature_2m&hourly=temperature_2m,precipitation,wind_speed_10m"+
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=16"+OM_COMMON;
+  getJSON(url,30000).then(function(j){ if(S.pt!==mine) return; S.ext=j; render(); }).catch(function(e){ if(S.pt===mine){ S.extErr=e.message; render(); } });
 }
 function nowIndex(j){
   var ct=j.current&&j.current.time, T=j.hourly.time, i=-1;
@@ -1072,11 +1083,75 @@ function viewWeather(){
     '<div class="card"><b>Next 24h</b><div class="mid">'+f2(r.n24)+' in</div></div></div>';
   h+=barChart(H.precipitation,i,"in","#4da3ff","#7fbf9a",H.time);
   h+='<div class="small dim">Blue is past hours and green is forecast. Weather model data for the tapped point, so compare with the radar and Rain 24h layers in the Radar menu. For rain over a whole watershed, tap in the Water tab.</div>';
+  h+=extHtml();
   h+=pressureHtml(H,i,c)+sunMoonHtml();
   h+=campBlock();
   h+='<p class="dim small">Weather: Open-Meteo model data, not a station reading. Humidity '+Math.round(c.relative_humidity_2m)+'%.</p>';
   return h;
 }
+var XPH=6; // pixels per hour in the scrolling outlook
+function extHtml(){
+  var h='<h4>Next 16 days</h4>';
+  if(S.extErr) return h+'<div class="msg err">Couldn\'t load the long-range outlook ('+esc(S.extErr)+').</div>';
+  if(!S.ext) return h+'<div class="msg">Loading outlook\u2026</div>';
+  var E=S.ext, D=E.daily, T=E.hourly.time, TP=E.hourly.temperature_2m, RN=E.hourly.precipitation, n=T.length, k, i=nowIndex(E);
+  // day strip
+  h+='<div class="xstrip">';
+  D.time.forEach(function(d,j){
+    var pp=D.precipitation_probability_max[j], rs=D.precipitation_sum[j];
+    h+='<div class="xday"><b>'+(j===0?"Today":dow(d))+'</b><div class="dim small">'+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'</div>'+
+      '<div class="xhi">'+Math.round(D.temperature_2m_max[j])+'\u00B0</div><div class="xlo">'+Math.round(D.temperature_2m_min[j])+'\u00B0</div>'+
+      '<div class="dim small">'+(rs>=0.01?f2(rs)+' in':'dry')+(pp!=null&&rs>=0.01?'<br>'+pp+'%':'')+'</div></div>';
+  });
+  h+='</div><div class="dim small" style="margin:2px 0 6px">Highs on top, lows below, rain total for the day. Swipe sideways. Forecast skill drops after about a week, so trust the trend more than the exact numbers.</div>';
+  // hourly temperature chart
+  var mn=Infinity,mx=-Infinity; for(k=0;k<n;k++){ if(TP[k]==null) continue; mn=Math.min(mn,TP[k]); mx=Math.max(mx,TP[k]); }
+  var rmx=0.05; for(k=0;k<n;k++) rmx=Math.max(rmx,RN[k]||0);
+  var T0=14,B=150,RT=168,RB=204,Hh=222, yt=niceTicks(mn-3,mx+3,5), lo=Math.min(yt.ticks[0],mn-2), hi=Math.max(yt.ticks[yt.ticks.length-1],mx+2);
+  function Y(v){ return T0+(1-(v-lo)/(hi-lo))*(B-T0); }
+  var W=n*XPH, ax='', g='', pts=[], bars='', day, hh;
+  yt.ticks.forEach(function(t){ var y=f1(Y(t)); ax+='<text x="34" y="'+(+y+3)+'" text-anchor="end">'+Math.round(t)+'</text>'; g+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="#2a3644"/>'; });
+  if(lo<32&&hi>32){ var fy=f1(Y(32)); g+='<line x1="0" x2="'+W+'" y1="'+fy+'" y2="'+fy+'" stroke="#6fb6ff" stroke-dasharray="4 3" opacity=".8"/><text x="'+(W-4)+'" y="'+(fy-3)+'" text-anchor="end" fill="#6fb6ff">freezing</text>'; }
+  for(k=0;k<n;k++){
+    hh=+T[k].slice(11,13);
+    if(hh===0){ g+='<line x1="'+(k*XPH)+'" x2="'+(k*XPH)+'" y1="'+T0+'" y2="'+RB+'" stroke="#2a3644"/>'; }
+    if(hh===12) g+='<text x="'+(k*XPH)+'" y="'+(RB+13)+'" text-anchor="middle">'+dow(T[k])+' '+(+T[k].slice(5,7))+'/'+(+T[k].slice(8,10))+'</text>';
+    if(hh===6||hh===18) g+='<text x="'+(k*XPH)+'" y="'+(RB+13)+'" text-anchor="middle" opacity=".55">'+(hh===6?"6a":"6p")+'</text>';
+    if(TP[k]!=null) pts.push(f1(k*XPH+XPH/2)+','+f1(Y(TP[k])));
+    var rv=RN[k]||0; if(rv>0){ var bh=Math.max(1,(rv/rmx)*(RB-RT)); bars+='<rect x="'+f1(k*XPH+.5)+'" y="'+f1(RB-bh)+'" width="'+(XPH-1)+'" height="'+f1(bh)+'" fill="'+(k<=i?"#5b86b3":"#5ad19a")+'"/>'; }
+  }
+  // daily high and low markers
+  var marks='';
+  for(var d=0;d<D.time.length;d++){
+    var a=d*24, bnd=Math.min(n-1,a+23), ih=-1, il=-1;
+    for(k=a;k<=bnd;k++){ if(TP[k]==null) continue; if(ih<0||TP[k]>TP[ih]) ih=k; if(il<0||TP[k]<TP[il]) il=k; }
+    if(ih>=0){ marks+='<circle cx="'+f1(ih*XPH+XPH/2)+'" cy="'+f1(Y(TP[ih]))+'" r="2.6" fill="#ff8a5c"/><text x="'+f1(ih*XPH+XPH/2)+'" y="'+f1(Y(TP[ih])-5)+'" text-anchor="middle" fill="#ffb08f">'+Math.round(TP[ih])+'</text>'; }
+    if(il>=0){ marks+='<circle cx="'+f1(il*XPH+XPH/2)+'" cy="'+f1(Y(TP[il]))+'" r="2.6" fill="#6fb6ff"/><text x="'+f1(il*XPH+XPH/2)+'" y="'+f1(Y(TP[il])+12)+'" text-anchor="middle" fill="#9ccbff">'+Math.round(TP[il])+'</text>'; }
+  }
+  var nxp=f1(i*XPH+XPH/2);
+  var axsvg='<svg class="xax" viewBox="0 0 40 '+Hh+'" width="40" height="'+Hh+'"><text x="8" y="'+((T0+B)/2)+'" text-anchor="middle" transform="rotate(-90 8 '+((T0+B)/2)+')">Temp (\u00B0F)</text>'+ax+
+    '<text x="38" y="'+(RT+8)+'" text-anchor="end" style="font-size:8px">'+f2(rmx)+'</text><text x="38" y="'+(RB+3)+'" text-anchor="end" style="font-size:8px">0</text><text x="38" y="'+(RT-3)+'" text-anchor="end" style="font-size:8px">rain in/h</text></svg>';
+  var svg='<svg class="xc" viewBox="0 0 '+W+' '+Hh+'" width="'+W+'" height="'+Hh+'" style="touch-action:pan-x">'+g+
+    '<line x1="0" x2="'+W+'" y1="'+RT+'" y2="'+RT+'" stroke="#2a3644"/>'+bars+
+    '<polyline points="'+pts.join(" ")+'" fill="none" stroke="#4da3ff" stroke-width="1.8" stroke-linejoin="round"/>'+marks+
+    '<line x1="'+nxp+'" x2="'+nxp+'" y1="'+T0+'" y2="'+RB+'" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/><text x="'+f1(+nxp+3)+'" y="'+(T0-3)+'">now</text>'+
+    '<line class="xcur" x1="-9" x2="-9" y1="'+T0+'" y2="'+RB+'" stroke="#fff" opacity=".85"/></svg>';
+  h+='<div class="chtip dim small xtip" style="min-height:34px">Tap the chart to read any hour. Swipe sideways to scroll through the days.</div>'+
+     '<div class="xwrap"><div class="xaxis">'+axsvg+'</div><div class="xscroll" id="xcs">'+svg+'</div></div>'+
+     '<div class="dim small">Blue line: hourly temperature. Orange dot: daily high. Blue dot: daily low. Bars: hourly rain (gray-blue fell, green forecast).</div>';
+  setTimeout(function(){ var e=document.getElementById("xcs"); if(e) e.scrollLeft=S.extScroll!=null?S.extScroll:Math.max(0,i*XPH-30); },0);
+  return h;
+}
+(function(){
+  document.addEventListener("scroll",function(e){ if(e.target&&e.target.id==="xcs") S.extScroll=e.target.scrollLeft; },true);
+  document.addEventListener("click",function(e){
+    var svg=e.target.closest&&e.target.closest("svg.xc"); if(!svg||!S.ext) return;
+    var E=S.ext, T=E.hourly.time, r=svg.getBoundingClientRect(), k=Math.max(0,Math.min(T.length-1,Math.floor((e.clientX-r.left)/(r.width/T.length))));
+    var x=k*XPH+XPH/2, cur=svg.querySelector(".xcur"); cur.setAttribute("x1",x); cur.setAttribute("x2",x);
+    var tp=E.hourly.temperature_2m[k], rn=E.hourly.precipitation[k]||0, wd=E.hourly.wind_speed_10m[k], tip=document.querySelector(".xtip");
+    if(tip) tip.innerHTML='<b style="color:var(--txt)">'+Math.round(tp)+'\u00B0F</b> \u2022 wind '+Math.round(wd)+' mph \u2022 '+(rn>=0.005?'rain '+f2(rn)+' in':'no rain')+'<br>'+dow(T[k])+' '+(+T[k].slice(5,7))+'/'+(+T[k].slice(8,10))+' '+fmtHr(T[k])+(k>nowIndex(E)?' (forecast)':'');
+  });
+})();
 function fmtClock(t){ // "2026-12-23T07:52" -> "7:52 AM"
   if(!t) return "\u2013"; var h=+t.slice(11,13), m=t.slice(14,16), ap=h>=12?"PM":"AM"; h=h%12; if(h===0) h=12; return h+":"+m+" "+ap;
 }
