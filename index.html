@@ -62,6 +62,11 @@ input.st{width:46px;background:#1b2531;border:1px solid var(--line);color:var(--
 .leaflet-container{background:#0b0f14;font:inherit}
 .multiply{mix-blend-mode:multiply}
 .measbtn{margin-bottom:8px!important}.measbtn a{width:44px!important;height:44px!important;line-height:44px!important;display:flex!important;align-items:center;justify-content:center;background:#fff}.measbtn a.on{background:#ffd84d}
+.wlab{pointer-events:none;text-align:center;font:700 11px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000;line-height:1}
+.wlab svg{display:block;margin:0 auto 1px;filter:drop-shadow(0 0 1.5px #000)}
+.wbar{background:rgba(11,17,24,.94);border:1px solid #3a4757;border-radius:12px;padding:8px 10px;color:#fff;width:230px;margin:0 0 34px 8px!important;font-size:13px}
+.wbar .wt{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.wbar b{font-size:14px}.wbar .wn{background:#1b2531;color:#fff;border:1px solid #3a4757;border-radius:8px;padding:3px 9px;font-size:12px}
+.wbar input[type=range]{width:100%;margin:8px 0 4px}.wbar .wl{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:4px}.wbar .wl i{flex:1}.wbar .wk{display:flex;justify-content:space-between;color:#9fb0c3;font-size:10px;margin-top:2px}.wbar .ws{color:#9fb0c3;font-size:11px;min-height:14px}
 .mbar{background:rgba(11,17,24,.94);border:1px solid #3a4757;border-radius:12px;padding:8px 10px;color:#fff;min-width:200px;max-width:240px;margin:0 0 34px 8px!important;font-size:13px}
 .mtop{display:flex;gap:6px;margin-bottom:6px}.mseg{flex:1;background:#1b2531;color:#cfd9e4;border:1px solid #3a4757;border-radius:8px;padding:6px 0;font-size:13px}.mseg.on{background:#ffd84d;color:#10151c;border-color:#ffd84d;font-weight:700}
 .mval{font-size:16px;font-weight:700}.msub{color:#9fb0c3;font-size:11px;min-height:14px}.mrow{display:flex;gap:6px;margin-top:6px}.mrow button{flex:1;background:#1b2531;color:#fff;border:1px solid #3a4757;border-radius:8px;padding:7px 0;font-size:13px}
@@ -100,7 +105,7 @@ a{color:var(--acc)}
 <div id="menu"></div>
 <div id="logm"></div>
 <div id="sheet">
-  <div id="grab"><i></i><span id="ver">v18 &bull; Dec 23</span></div>
+  <div id="grab"><i></i><span id="ver">v19 &bull; Dec 23</span></div>
   <div id="tabs">
     <button class="tab on" data-t="weather">Weather</button>
     <button class="tab" data-t="water">Water</button>
@@ -125,7 +130,7 @@ var S = {
   alertsPt:null, alertsState:null, alertsErr:null,
   shed:null, shedRain:null, shedStep:null, shedErr:null, lastTap:null,
   gauges:{}, gaugeMsg:"", selGauge:null, gaugeHist:null, gaugeRange:"3d",
-  layers:{radar:"now", storms:true, stormsAll:false, access:false, sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false}, base:0,
+  layers:{radar:"now", storms:true, stormsAll:false, access:false, sat:"off", rain:"off", alerts:false, gauges:true, parcels:false, pub:false, terrain:false, trails:false, camps:false, wind:false}, windHr:0, base:0,
   aq:null, camps:[], campMsg:"", campMode:"view", campSrc:null, findQ:"", findRes:null, findBusy:false, findErr:null,
   land:null,
   state:"OH"
@@ -175,7 +180,8 @@ var OV = {
   access:L.layerGroup(),
   storms:L.layerGroup(),
   alerts:L.layerGroup(),
-  gauges:L.layerGroup()
+  gauges:L.layerGroup(),
+  wind:L.layerGroup()
 };
 /* land layers: ArcGIS "export" images, one request per map tile */
 var PARCEL_SVC="https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer", PARCEL_LAYER=4;
@@ -308,6 +314,7 @@ function setOpt(k,v){
   else { // checkboxes
     Ly[k]=!Ly[k];
     if(k==="alerts"){ setOn(OV.alerts,Ly.alerts); if(Ly.alerts) loadAlertsState(); }
+    else if(k==="wind"){ setOn(OV.wind,Ly.wind); windBarShow(Ly.wind); if(Ly.wind) loadWind(true); }
     else if(k==="storms"){ setOn(OV.storms,Ly.storms); if(Ly.storms) loadStorms(); }
     else if(k==="stormsAll"){ drawStorms(); }
     else if(k==="gauges"){ setOn(OV.gauges,Ly.gauges); if(Ly.gauges) loadGauges(); }
@@ -340,7 +347,7 @@ function renderMenu(){
     h+='<h5>Radar</h5>'+opt("radar","off","Off","",0,Ly.radar==="off")+opt("radar","now","Current radar","Latest radar image",0,Ly.radar==="now")+opt("radar","loop","Radar loop","Plays the last 50 minutes",0,Ly.radar==="loop")+opt("radar","site","Sharp radar (nearest site)","Sharper than the national map, one radar at a time",0,Ly.radar==="site")+opt("radar","srv","Wind motion (nearest site)","Storm-relative velocity: spots rotation and wind shifts",0,Ly.radar==="srv");
     h+='<h5>Satellite clouds</h5>'+opt("sat","off","Off","",0,Ly.sat==="off")+opt("sat","ir","Cloud cover (infrared)","Works day and night",0,Ly.sat==="ir")+opt("sat","vis","Visible satellite","Daytime only, sharper detail",0,Ly.sat==="vis");
     h+='<h5>Rain that already fell</h5>'+opt("rain","off","Off","",0,Ly.rain==="off")+opt("rain","r1","Last hour","Where it\'s raining hardest",0,Ly.rain==="r1")+opt("rain","r24","Last 24 hours","Rainfall totals map",0,Ly.rain==="r24")+opt("rain","r48","Last 48 hours","Rainfall totals map",0,Ly.rain==="r48")+opt("rain","r72","Last 72 hours","Rainfall totals map",0,Ly.rain==="r72");
-    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("stormsAll","t","Every storm cell","Off shows only the strongest ones, so the map stays readable",1,Ly.stormsAll)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
+    h+='<h5>Also show</h5>'+opt("alerts","t","Warning boxes","Tornado, flood and storm warnings",1,Ly.alerts)+opt("wind","t","Wind arrows","Surface wind forecast. Arrows point where the air is going, numbers are mph",1,Ly.wind)+opt("storms","t","Storm tracks","Where each storm is heading, ticks every 15 min",1,Ly.storms)+opt("stormsAll","t","Every storm cell","Off shows only the strongest ones, so the map stays readable",1,Ly.stormsAll)+opt("gauges","t","Stream gauges","USGS water level and flow",1,Ly.gauges);
   } else if(menuOpen==="map"){
     h+='<h5>Map style</h5>'+BASES.map(function(b,i){return opt("base",i,b.name,b.sub,0,S.base===i);}).join("");
     h+='<h5>Outdoors</h5>'+opt("terrain","t","Terrain shading","Makes hills and valleys easier to read",1,Ly.terrain)+opt("trails","t","Hiking trails","Marked trails and routes",1,Ly.trails)+opt("camps","t","Campsites","Mapped campgrounds. Zoom in to load",1,Ly.camps)+opt("access","t","Boat ramps and fishing access","Ramps, piers and fishing spots. Zoom in to load",1,Ly.access);
@@ -1972,6 +1979,63 @@ MeasBar.onAdd=function(){
     else if(a==="undo") measUndo(); else if(a==="clear") measClear(); else if(a==="done") measSet(false); });
   return d; };
 MeasBar.addTo(map);
+
+
+/* ---------- wind arrows (Open-Meteo, one request for a grid of points) ---------- */
+var WIND={d:null,key:"",busy:0,timer:null,bar:null};
+var WCOL=[[5,"#8fb7d6"],[10,"#4fd38a"],[15,"#f2e24b"],[20,"#ffab2e"],[30,"#ff5a4d"],[999,"#c06bff"]];
+function windCol(v){ for(var i=0;i<WCOL.length;i++) if(v<WCOL[i][0]) return WCOL[i][1]; return WCOL[WCOL.length-1][1]; }
+function windIdx0(d){ var now=Date.now()/1000, k=0; for(var i=0;i<d.t.length;i++){ if(d.t[i]<=now) k=i; else break; } return k; }
+function windFmt(ts){ var D=new Date(ts*1000), h=D.getHours(), ap=h>=12?"PM":"AM"; h=h%12||12; return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][D.getDay()]+" "+h+" "+ap; }
+function windGrid(){
+  var b=map.getBounds(), n=b.getNorth(), s=b.getSouth(), w=b.getWest(), e=b.getEast(), C=5, R=6, la=[], lo=[];
+  for(var r=0;r<R;r++) for(var c=0;c<C;c++){
+    var lat=s+(n-s)*(r+.5)/R, lon=w+(e-w)*(c+.5)/C;
+    lat=Math.max(-85,Math.min(85,lat)); lon=((lon+180)%360+360)%360-180;
+    la.push(+lat.toFixed(3)); lo.push(+lon.toFixed(3)); }
+  return {la:la,lo:lo};
+}
+function windSvg(deg,col,sz){ return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" style="transform:rotate('+Math.round(deg+180)+'deg)"><path d="M12 2 20 20 12 15.5 4 20z" fill="'+col+'" stroke="#0b1118" stroke-width="1.4" stroke-linejoin="round"/></svg>'; }
+function drawWind(){
+  OV.wind.clearLayers(); var d=WIND.d; if(!d||!S.layers.wind) return;
+  var i=windIdx0(d)+S.windHr, mx=0;
+  for(var p=0;p<d.pts.length;p++){
+    var q=d.pts[p], v=q.sp[i], dir=q.dr[i]; if(v==null||dir==null) continue;
+    var sz=Math.round(18+Math.min(v,30)*.5), col=windCol(v); if(v>mx) mx=v;
+    L.marker([q.lat,q.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:"wlab",html:windSvg(dir,col,sz)+Math.round(v),iconSize:[36,44],iconAnchor:[18,22]})}).addTo(OV.wind);
+  }
+  windBarUpdate();
+}
+function windBarUpdate(){
+  var b=WIND.bar; if(!b||!WIND.d) return; var d=WIND.d, i0=windIdx0(d), i=i0+S.windHr;
+  b.querySelector(".wtime").textContent=S.windHr===0?"Now":windFmt(d.t[i]);
+  var g=0,sp=0; d.pts.forEach(function(q){ if(q.gu[i]!=null&&q.gu[i]>g) g=q.gu[i]; if(q.sp[i]!=null&&q.sp[i]>sp) sp=q.sp[i]; });
+  b.querySelector(".ws").textContent="Strongest in view: "+Math.round(sp)+" mph, gusts "+Math.round(g);
+  var r=b.querySelector("input"); r.max=Math.max(0,Math.min(47,d.t.length-1-i0)); r.value=S.windHr;
+}
+function windBarShow(on){ if(WIND.bar) WIND.bar.style.display=on?"block":"none"; }
+function loadWind(force){
+  if(!S.layers.wind) return;
+  var b=map.getBounds(), z=map.getZoom(), sp=Math.max(b.getNorth()-b.getSouth(),.01), key=z+"|"+Math.round(map.getCenter().lat/(sp*.3))+"|"+Math.round(map.getCenter().lng/(sp*.3));
+  if(!force && key===WIND.key && WIND.d) return;
+  var g=windGrid(), tok=++WIND.busy, st=WIND.bar&&WIND.bar.querySelector(".ws"); if(st&&!WIND.d) st.textContent="Loading wind\u2026";
+  getJSON("https://api.open-meteo.com/v1/forecast?latitude="+g.la.join(",")+"&longitude="+g.lo.join(",")+"&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=mph&forecast_days=3&timezone=GMT&timeformat=unixtime",20000).then(function(j){
+    if(tok!==WIND.busy) return; var arr=Array.isArray(j)?j:[j], pts=[];
+    arr.forEach(function(o,k){ if(o&&o.hourly) pts.push({lat:g.la[k],lon:g.lo[k],sp:o.hourly.wind_speed_10m,dr:o.hourly.wind_direction_10m,gu:o.hourly.wind_gusts_10m}); });
+    if(!pts.length) throw new Error("no wind data came back");
+    WIND.d={t:arr[0].hourly.time,pts:pts}; WIND.key=key; drawWind();
+  }).catch(function(e){ if(tok!==WIND.busy) return; var s2=WIND.bar&&WIND.bar.querySelector(".ws"); if(s2) s2.textContent="Couldn't load wind ("+(e&&e.message||e)+"). Pan the map or toggle it to retry."; });
+}
+var WindBar=L.control({position:"bottomleft"});
+WindBar.onAdd=function(){
+  var d=L.DomUtil.create("div","wbar"); d.style.display="none"; WIND.bar=d;
+  d.innerHTML='<div class="wt"><b>Wind <span class="wtime">Now</span></b><button class="wn" type="button">Now</button></div><input type="range" min="0" max="47" step="1" value="0" aria-label="Wind forecast hour"><div class="wl">'+WCOL.map(function(c){return '<i style="background:'+c[1]+'"></i>';}).join("")+'</div><div class="wk"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>30+ mph</span></div><div class="ws"></div>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  d.querySelector("input").addEventListener("input",function(e){ S.windHr=+e.target.value; drawWind(); });
+  d.querySelector(".wn").addEventListener("click",function(){ S.windHr=0; drawWind(); });
+  return d; };
+WindBar.addTo(map);
+map.on("moveend",function(){ if(!S.layers.wind) return; clearTimeout(WIND.timer); WIND.timer=setTimeout(function(){ loadWind(false); },900); });
 
 /* ---------- boot ---------- */
 map.on("moveend",loadGauges); map.on("moveend",loadCamps); map.on("moveend",loadAccess);
